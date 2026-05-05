@@ -1,0 +1,151 @@
+export const MSG = {
+  // General
+  welcome: '👋 Ласкаво просимо до Book Translator!\n\nПеркладайте ранобе та книги з англійської на українську за допомогою AI.\n\nОберіть дію нижче:',
+  mainMenu: '📚 Головне меню\n\nОберіть дію:',
+  cancelText: 'Скасовано.',
+  banned: '🚫 Ваш акаунт заблоковано. Зверніться до підтримки.',
+
+  // Projects
+  myProjects: '📚 Мої проєкти',
+  newProject: '➕ Новий проєкт',
+  noProjects: '📭 У вас ще немає проєктів.\n\nНатисніть «Новий проєкт», щоб розпочати!',
+  projectList: (count: number) => `📚 Ваші проєкти (${count}):`,
+  projectCreated: '✅ Проєкт створено успішно!',
+  projectDeleted: '🗑 Проєкт видалено.',
+  projectDeleteConfirm: (title: string) => `⚠️ Ви впевнені, що хочете видалити проєкт «${title}»?\n\nЦе незворотна дія — всі розділи та ілюстрації будуть втрачені.`,
+  projectMenu: (title: string) => `📖 Проєкт: «${title}»\n\nОберіть дію:`,
+  projectSettings: (title: string) => `⚙️ Налаштування проєкту «${title}»`,
+
+  // Project creation flow
+  enterTitle: '📝 Введіть назву книги/ранобе:',
+  enterAuthor: '✍️ Введіть ім\'я автора (або пропустіть):\n\nНадішліть `-` щоб пропустити.',
+  enterAuthorUpdate: '✍️ Введіть нове ім\'я автора або `-` щоб залишити без змін:',
+  enterGenre: '🎭 Введіть жанр (напр.: ранобе, фентезі, романтика):',
+  enterDescription: '📋 Введіть короткий опис сюжету (1-3 речення):\n\n_Це допоможе AI краще зрозуміти контекст._',
+  enterGlossary: '📖 Введіть глосарій власних назв (або пропустіть):\n\nФормат: `Оригінал → Переклад`\nПриклад: `Aldric → Алдрік, Thornwall → Торнвол, Elara → Елара`\n\nНадішліть `-` щоб пропустити.',
+  enterInstructions: '✏️ Введіть додаткові інструкції для перекладача (або пропустіть):\n\nНапр.: назви розділів, особливі терміни, стиль мовлення.\n\nНадішліть `-` щоб пропустити.',
+  enterGlossaryUpdate: '📖 Введіть новий глосарій або `-` щоб залишити без змін:',
+  enterInstructionsUpdate: '✏️ Введіть нові інструкції або `-` щоб залишити без змін:',
+
+  // How it works
+  howItWorks: `❓ *Як це працює*
+
+*1. Створіть проєкт*
+Вкажіть назву книги, автора, жанр, опис і глосарій власних назв. Це допомагає AI перекладати точніше і консистентніше.
+
+*2. Додайте розділи*
+Завантажте файл розділу у форматі TXT, DOCX або PDF (до 20 000 символів). Бот автоматично перекладе його.
+
+*3. Перегенерація*
+Якщо результат не влаштовує — натисніть «🔄 Перегенерувати». Це запустить повторний переклад того ж розділу. Коштує 1 перегенерацію.
+
+*4. Ілюстрації*
+У меню проєкту відкрийте «🖼 Ілюстрації» щоб додати обкладинку книги — вона буде вбудована в EPUB.
+
+*5. Експорт*
+Готовий переклад можна скачати як:
+— 📦 EPUB — з ілюстраціями, структурою томів і змістом
+— 📄 TXT архів — окремі файли для кожного розділу
+
+*Баланс*
+— 1 кредит = 1 розділ
+— 1 перегенерація = повторний переклад розділу
+— Поповнення через підтримку 💬`,
+
+  // Balance
+  balance: '💳 Мій баланс',
+  balanceInfo: (credits: number, regens: number) =>
+    `💳 *Ваш баланс:*\n\n📖 Кредити (розділи): *${credits}*\n🔄 Перегенерації: *${regens}*\n\nКожен новий розділ коштує 1 кредит.\nКожна перегенерація коштує 1 перегенерацію.\n\nЩоб поповнити баланс, зверніться до підтримки.`,
+  noCredits: '❌ Недостатньо кредитів.\n\nЗверніться до підтримки для поповнення балансу.',
+  noRegens: '❌ Недостатньо перегенерацій.\n\nЗверніться до підтримки для поповнення балансу.',
+
+  // Support
+  support: '💬 Підтримка / Оплата',
+  supportWelcome: '💬 *Підтримка та оплата*\n\nНадішліть ваше повідомлення, і ми відповімо якнайшвидше.\n\nДля виходу натисніть кнопку нижче.',
+  supportTopicCreated: '✅ Топік підтримки створено. Можете надсилати повідомлення.',
+  supportMessageSent: '✅ Повідомлення надіслано адміну.',
+  supportNewMessage: (username: string) => `💬 Повідомлення від @${username}:`,
+  supportExit: 'Вихід з чату підтримки.',
+
+  // Chapters
+  chapterMenu: (num: string, title: string, status: string) =>
+    `📄 Розділ ${num}: «${title}»\n\nСтатус: ${status === 'translated' ? '✅ Перекладено' : '⏳ Очікує перекладу'}\n\nОберіть дію:`,
+  chapterList: (title: string) => `📖 Розділи проєкту «${title}»:`,
+  noChapters: '📭 Розділів ще немає.\n\nДодайте перший розділ за допомогою кнопки нижче.',
+  chapterAdded: '✅ Розділ доданий.',
+  chapterFileReceived: '📄 Файл отримано, починаємо переклад...',
+  chapterTranslating: (num: string, title: string) => `⏳ Перекладаємо розділ ${num}: «${title}»...\n\nЦе може зайняти кілька хвилин.`,
+  chapterTranslated: (num: string, title: string) => `✅ Розділ ${num}: «${title}» успішно перекладений!`,
+  chapterTranslationError: '❌ Помилка при перекладі. Спробуйте ще раз.',
+  chapterRegenConfirm: (num: string, title: string) => `🔄 Перегенерувати розділ ${num}: «${title}»?\n\nЦе коштуватиме 1 перегенерацію.`,
+  chapterDeleted: '🗑 Розділ видалений.',
+  chapterDownload: '⬇️ Завантажуємо файл...',
+  chapterWaitFile: '📄 Надішліть файл розділу (TXT, DOCX або PDF):',
+  chapterWaitTitle: '✏️ Введіть назву розділу:',
+  chapterWaitNumber: '🔢 Введіть номер розділу (наприклад: 4):',
+  chapterWaitVolume: '📚 Введіть номер тому (або `-` якщо без тому):',
+  chapterExistsWarning: (num: string) =>
+    `⚠️ Розділ №${num} вже існує.\n\nЩо зробити з новим файлом?`,
+  chapterReplaced: (num: string) => `✅ Розділ №${num} замінено.`,
+  chapterRenamed: '✅ Назва розділу оновлена.',
+  chapterRenamePrompt: '✏️ Введіть нову назву розділу:',
+
+  // Illustrations
+  illustrationMenu: (title: string) => `🖼 Ілюстрації проєкту «${title}»\n\nОберіть тип ілюстрації:`,
+  illustrationWaitCover: '🖼 Надішліть зображення обкладинки (JPG/PNG):',
+  illustrationWaitVolImage: (n: string) => `🖼 Надішліть ілюстрацію для галереї тому ${n} (JPG/PNG):`,
+  illustrationWaitChapterImage: (num: string) => `🖼 Надішліть ілюстрацію для розділу ${num} (JPG/PNG):`,
+  coverUploaded: '✅ Обкладинку завантажено.',
+  volumeImageUploaded: '✅ Ілюстрацію тому завантажено.',
+  chapterImageUploaded: '✅ Ілюстрацію розділу завантажено.',
+  illustrationError: '❌ Помилка при завантаженні ілюстрації.',
+
+  // Export
+  exportMenu: (title: string) => `📦 Експорт проєкту «${title}»\n\nОберіть формат:`,
+  exportEpubBuilding: '⏳ Збираємо EPUB...',
+  exportEpubReady: '✅ EPUB готовий!',
+  exportEpubError: '❌ Помилка при створенні EPUB.',
+  exportTxtBuilding: '⏳ Підготовка TXT файлів...',
+  exportTxtReady: '✅ Файли готові!',
+  exportNoChapters: '❌ Немає перекладених розділів для експорту.',
+
+  // Admin
+  adminCreditAdded: (n: number, credits: number, regens: number) =>
+    `✅ Нараховано ${n} пакет(ів).\n\nПоточний баланс:\n📖 Кредити: ${credits}\n🔄 Перегенерації: ${regens}`,
+  adminStatus: (telegramId: string, credits: number, regens: number, banned: boolean) =>
+    `👤 Користувач: \`${telegramId}\`\n📖 Кредити: ${credits}\n🔄 Перегенерації: ${regens}\n🚫 Заблоковано: ${banned ? 'Так' : 'Ні'}`,
+  adminBanned: (telegramId: string) => `🚫 Користувача \`${telegramId}\` заблоковано.`,
+  adminNotFound: 'Користувача не знайдено.',
+  creditsReceived: (n: number, credits: number, regens: number) =>
+    `✅ Вам нараховано ${n} пакет(ів)!\n\n💳 Поточний баланс:\n📖 Кредити: ${credits}\n🔄 Перегенерації: ${regens}`,
+
+  // Price / Payment
+  priceMenu: '💰 *Оберіть пакет:*',
+  productInfo: (name: string, credits: number, regens: number, price: number) =>
+    `📦 *${name}*\n\n📖 Кредитів: ${credits}\n🔄 Перегенерацій: ${regens}\n💵 Ціна: ${price} грн`,
+  paymentInfo: (name: string, credits: number, regens: number, price: number, fop: string, iban: string, edrpou: string, bank: string) =>
+    `⚠️ *Увага:* кошти не повертаються після нарахування кредитів.\n\n` +
+    `📦 *${name}*\n📖 Кредитів: ${credits}\n🔄 Перегенерацій: ${regens}\n💵 Ціна: *${price} грн*\n\n` +
+    `💳 *Реквізити для оплати:*\n` +
+    `Отримувач: ${fop}\n` +
+    `IBAN: \`${iban}\`\n` +
+    `ЄДРПОУ: ${edrpou}\n` +
+    `Банк: ${bank}\n\n` +
+    `Після оплати надішліть скріншот або файл підтвердження прямо в цьому чаті.`,
+  paymentNotification: (username: string, userId: string, productName: string, price: number, packages: number) =>
+    `💳 <b>Запит на оплату</b>\n\n👤 ${username} (ID: <code>${userId}</code>)\n📦 Пакет: <b>${productName}</b>\n💵 Сума: <b>${price} грн</b>\n\nКоманда після перевірки: <code>/add_credits ${packages}</code>`,
+
+  adminNoAccess: '⛔ Немає доступу.',
+  adminNotInTopic: '⚠️ Ця команда доступна лише в топіку підтримки.',
+
+  // Progress
+  progressMessage: (current: number, total: number) =>
+    `⏳ Перекладаємо...\n\nПрогрес: ${current}/${total} частин`,
+
+  // Errors
+  unknownError: '❌ Сталася помилка. Спробуйте пізніше.',
+  fileError: '❌ Помилка при обробці файлу. Перевірте формат і спробуйте ще раз.',
+  unsupportedFormat: '❌ Непідтримуваний формат файлу. Використовуйте TXT, DOCX або PDF.',
+  fileTooLarge: (chars: number) =>
+    `❌ Файл завеликий: ${chars.toLocaleString('uk-UA')} символів.\n\nМаксимальний розмір — 20 000 символів. Розбийте текст на менші частини.`,
+};

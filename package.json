@@ -1,0 +1,27 @@
+{
+  "name": "book-translator",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/bot/bot.ts",
+    "build": "tsc",
+    "start": "node dist/bot/bot.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.36.0",
+    "grammy": "^1.31.0",
+    "drizzle-orm": "^0.38.0",
+    "better-sqlite3": "^11.0.0",
+    "jszip": "^3.10.1",
+    "mammoth": "^1.8.0",
+    "pdf-parse": "^1.1.1",
+    "dotenv": "^16.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/better-sqlite3": "^7.6.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0",
+    "drizzle-kit": "^0.30.0"
+  }
+}

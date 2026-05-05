@@ -1,0 +1,46 @@
+export const BTN = {
+  // Main menu
+  howItWorks: '❓ Як це працює',
+  myProjects: '📚 Мої проєкти',
+  newProject: '➕ Новий проєкт',
+  balance: '💳 Мій баланс',
+  support: '💬 Підтримка',
+  price: '💰 Прайс',
+
+  // Project menu
+  chapters: '📖 Глави',
+  illustrations: '🖼 Ілюстрації',
+  exportEpub: '⬇️ Скачати EPUB',
+  settings: '⚙️ Налаштування',
+  deleteProject: '🗑 Видалити проєкт',
+
+  // Chapter menu
+  downloadTxt: '⬇️ Скачати TXT',
+  regenerate: '🔄 Перегенерувати',
+  addImage: '🖼 Додати картинку',
+  rename: '✏️ Перейменувати',
+  delete: '🗑 Видалити',
+  addChapter: '➕ Додати розділ',
+  translateChapter: '🌐 Перекласти',
+
+  // Illustration menu
+  setCover: '🖼 Обкладинка',
+  setVolImage: '📁 Ілюстрація тому',
+  setChapterImage: '🖼 Ілюстрація глави',
+
+  // Export menu
+  exportEpubFull: '📦 Весь проєкт',
+  exportTxt: '📄 TXT архів',
+
+  // Common
+  skip: '⏭ Пропустити',
+  translateAndReplace: '🌐 Перекласти і замінити',
+  replaceOnly: '📥 Просто замінити',
+  back: '◀️ Назад',
+  backToProject: '◀️ До проєкту',
+  backToChapters: '◀️ До розділів',
+  cancel: '❌ Скасувати',
+  confirm: '✅ Підтвердити',
+  exitSupport: '🚪 Вийти з підтримки',
+  confirmPayment: '✅ Підтвердити оплату',
+};
