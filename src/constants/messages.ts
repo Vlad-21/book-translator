@@ -110,14 +110,14 @@ export const MSG = {
   exportNoChapters: '❌ Немає перекладених розділів для експорту.',
 
   // Admin
-  adminCreditAdded: (n: number, credits: number, regens: number) =>
-    `✅ Нараховано ${n} пакет(ів).\n\nПоточний баланс:\n📖 Кредити: ${credits}\n🔄 Перегенерації: ${regens}`,
+  adminCreditAdded: (productName: string, added_credits: number, added_regens: number, credits: number, regens: number) =>
+    `✅ Нараховано «${productName}» (+${added_credits} кред., +${added_regens} реген.).\n\nПоточний баланс:\n📖 Кредити: ${credits}\n🔄 Перегенерації: ${regens}`,
   adminStatus: (telegramId: string, credits: number, regens: number, banned: boolean) =>
     `👤 Користувач: \`${telegramId}\`\n📖 Кредити: ${credits}\n🔄 Перегенерації: ${regens}\n🚫 Заблоковано: ${banned ? 'Так' : 'Ні'}`,
   adminBanned: (telegramId: string) => `🚫 Користувача \`${telegramId}\` заблоковано.`,
   adminNotFound: 'Користувача не знайдено.',
-  creditsReceived: (n: number, credits: number, regens: number) =>
-    `✅ Вам нараховано ${n} пакет(ів)!\n\n💳 Поточний баланс:\n📖 Кредити: ${credits}\n🔄 Перегенерації: ${regens}`,
+  creditsReceived: (productName: string, added_credits: number, added_regens: number, credits: number, regens: number) =>
+    `✅ Вам нараховано «${productName}» (+${added_credits} кред., +${added_regens} реген.)!\n\n💳 Поточний баланс:\n📖 Кредити: ${credits}\n🔄 Перегенерації: ${regens}`,
 
   // Price / Payment
   priceMenu: '💰 *Оберіть пакет:*',
@@ -132,8 +132,8 @@ export const MSG = {
     `ЄДРПОУ: ${edrpou}\n` +
     `Банк: ${bank}\n\n` +
     `Після оплати надішліть скріншот або файл підтвердження прямо в цьому чаті.`,
-  paymentNotification: (username: string, userId: string, productName: string, price: number, packages: number) =>
-    `💳 <b>Запит на оплату</b>\n\n👤 ${username} (ID: <code>${userId}</code>)\n📦 Пакет: <b>${productName}</b>\n💵 Сума: <b>${price} грн</b>\n\nКоманда після перевірки: <code>/add_credits ${packages}</code>`,
+  paymentNotification: (username: string, userId: string, productName: string, price: number, productId: string) =>
+    `💳 <b>Запит на оплату</b>\n\n👤 ${username} (ID: <code>${userId}</code>)\n📦 Пакет: <b>${productName}</b>\n💵 Сума: <b>${price} грн</b>\n\nКоманда після перевірки: <code>/add_credits ${productId}</code>`,
 
   adminNoAccess: '⛔ Немає доступу.',
   adminNotInTopic: '⚠️ Ця команда доступна лише в топіку підтримки.',

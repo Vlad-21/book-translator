@@ -66,15 +66,12 @@ export async function isUserBanned(telegramId: string): Promise<boolean> {
   return user?.banned ?? false;
 }
 
-export async function addCreditsPackage(telegramId: string, packages: number): Promise<User> {
+export async function addCreditsPackage(telegramId: string, credits: number, regens: number): Promise<User> {
   const user = await getUser(telegramId);
   if (!user) throw new Error('User not found');
 
-  const newCredits = user.credits + packages * 60;
-  const newRegens = user.regens + packages * 10;
-
   db.update(users)
-    .set({ credits: newCredits, regens: newRegens })
+    .set({ credits: user.credits + credits, regens: user.regens + regens })
     .where(eq(users.telegramId, telegramId))
     .run();
 

@@ -1,6 +1,7 @@
 import type { BotContext } from '../middlewares/session.js';
 import { MSG } from '../../constants/messages.js';
 import { getUser, addCreditsPackage, banUser } from '../../db/queries.js';
+import { PRODUCTS } from '../../constants/products.js';
 import { threadUserMap } from '../../services/support.js';
 import { isAdmin } from '../middlewares/auth.js';
 
@@ -28,13 +29,19 @@ export async function handleAdminAddCredits(ctx: BotContext): Promise<void> {
   }
 
   const text = ctx.message?.text ?? '';
-  const match = text.match(/\/add_credits\s+(\d+)/);
-  const n = match ? parseInt(match[1]!, 10) : 1;
+  const match = text.match(/\/add_credits\s+(\S+)/);
+  const productId = match?.[1];
+  const product = productId ? PRODUCTS.find((p) => p.id === productId) : undefined;
+
+  if (!product) {
+    await ctx.reply(`⚠️ Невідомий продукт. Доступні: ${PRODUCTS.map((p) => p.id).join(', ')}`);
+    return;
+  }
 
   try {
-    const updatedUser = await addCreditsPackage(targetUserId, n);
-    await ctx.reply(MSG.adminCreditAdded(n, updatedUser.credits, updatedUser.regens));
-    await ctx.api.sendMessage(parseInt(targetUserId, 10), MSG.creditsReceived(n, updatedUser.credits, updatedUser.regens));
+    const updatedUser = await addCreditsPackage(targetUserId, product.credits, product.regens);
+    await ctx.reply(MSG.adminCreditAdded(product.name, product.credits, product.regens, updatedUser.credits, updatedUser.regens));
+    await ctx.api.sendMessage(parseInt(targetUserId, 10), MSG.creditsReceived(product.name, product.credits, product.regens, updatedUser.credits, updatedUser.regens));
   } catch {
     await ctx.reply(MSG.adminNotFound);
   }

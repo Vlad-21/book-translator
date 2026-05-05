@@ -65,7 +65,7 @@ export async function flushPaymentNotification(ctx: BotContext): Promise<void> {
   const supportGroupId = parseInt(process.env.SUPPORT_GROUP_ID ?? '0', 10);
   await ctx.api.sendMessage(
     supportGroupId,
-    MSG.paymentNotification(username, userId, product.name, product.price, product.packages),
+    MSG.paymentNotification(username, userId, product.name, product.price, product.id),
     { message_thread_id: threadId, parse_mode: 'HTML' },
   );
 
