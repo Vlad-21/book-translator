@@ -9,7 +9,7 @@ export function mainMenuKeyboard(): InlineKeyboard {
     .text(BTN.balance, 'balance')
     .text(BTN.support, 'support')
     .row()
-    .text(BTN.price, 'price_menu');
+    .text(BTN.topUp, 'price_menu');
 }
 
 export function replyMenuKeyboard(): Keyboard {
@@ -18,7 +18,7 @@ export function replyMenuKeyboard(): Keyboard {
     .row()
     .text(BTN.balance).text(BTN.support)
     .row()
-    .text(BTN.price).text(BTN.howItWorks)
+    .text(BTN.topUp).text(BTN.howItWorks)
     .resized()
     .persistent();
 }

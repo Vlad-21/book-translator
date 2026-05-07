@@ -2,6 +2,7 @@ node_modules/
 dist/
 data/
 .env
+.env.local
 *.js.map
 CLAUDE.md
 .idea/

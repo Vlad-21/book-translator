@@ -3,9 +3,10 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "tsx watch src/bot/bot.ts",
+    "dev": "DOTENV_CONFIG_PATH=.env.local tsx watch src/bot/bot.ts",
     "build": "tsc",
-    "start": "node dist/bot/bot.js"
+    "start": "node dist/bot/bot.js",
+    "start:server": "node dist/server.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.36.0",

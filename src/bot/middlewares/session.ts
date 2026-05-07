@@ -8,7 +8,6 @@ export interface SessionData {
   pendingChapterNumber: string | null;
   pendingChapterVolume: string | null;
   pendingIllustrationTarget: string | null; // 'cover' | 'vol:{n}' | 'ch:{num}'
-  pendingProductId: string | null;
 }
 
 export type BotContext = Context & SessionFlavor<SessionData>;
@@ -22,6 +21,5 @@ export function initialSession(): SessionData {
     pendingChapterNumber: null,
     pendingChapterVolume: null,
     pendingIllustrationTarget: null,
-    pendingProductId: null,
   };
 }

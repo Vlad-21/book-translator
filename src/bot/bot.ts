@@ -1,5 +1,5 @@
 import 'dotenv/config';
-import { Bot, session } from 'grammy';
+import { Bot, InlineKeyboard, session } from 'grammy';
 import type { BotContext, SessionData } from './middlewares/session.js';
 import { initialSession } from './middlewares/session.js';
 import { authMiddleware } from './middlewares/auth.js';
@@ -73,7 +73,6 @@ import {
 import {
   handlePriceMenu,
   handleProductSelect,
-  flushPaymentNotification,
 } from './handlers/price.js';
 
 // ─── Bot initialization ───────────────────────────────────────────────────────
@@ -118,8 +117,12 @@ bot.callbackQuery('balance', async (ctx) => {
   const userId = String(ctx.from?.id ?? '');
   const user = await getUser(userId);
   if (!user) return;
+  const kb = new InlineKeyboard()
+    .text(BTN.topUp, 'price_menu').row()
+    .text(BTN.back, 'main_menu');
   await ctx.editMessageText(MSG.balanceInfo(user.credits, user.regens), {
     parse_mode: 'Markdown',
+    reply_markup: kb,
   });
 });
 
@@ -299,8 +302,12 @@ bot.on('message:text', async (ctx) => {
     const { getUser } = await import('../db/queries.js');
     const user = await getUser(String(ctx.from?.id ?? ''));
     if (user) {
+      const kb = new InlineKeyboard()
+        .text(BTN.topUp, 'price_menu').row()
+        .text(BTN.back, 'main_menu');
       await ctx.reply(MSG.balanceInfo(user.credits, user.regens), {
         parse_mode: 'Markdown',
+        reply_markup: kb,
       });
     }
     return;
@@ -315,7 +322,7 @@ bot.on('message:text', async (ctx) => {
     await ctx.reply(MSG.howItWorks, { parse_mode: 'Markdown' });
     return;
   }
-  if (text === BTN.price) {
+  if (text === BTN.topUp) {
     const [{ InlineKeyboard: IK }, { PRODUCTS }] = await Promise.all([
       import('grammy'),
       import('../constants/products.js'),
@@ -334,7 +341,6 @@ bot.on('message:text', async (ctx) => {
 
   // Handle support active messages
   if (step === 'support_active') {
-    await flushPaymentNotification(ctx);
     await handleSupportMessage(ctx);
     return;
   }
@@ -357,9 +363,8 @@ bot.on('message:document', async (ctx) => {
   // Check for admin reply in support group
   if (await handleAdminReply(ctx)) return;
 
-  // Forward to admin if in support mode (e.g. payment confirmation)
+  // Forward to admin if in support mode
   if (ctx.session.step === 'support_active') {
-    await flushPaymentNotification(ctx);
     await handleSupportMessage(ctx);
     return;
   }
@@ -373,9 +378,8 @@ bot.on('message:document', async (ctx) => {
 
 // Handle photos (illustrations)
 bot.on('message:photo', async (ctx) => {
-  // Forward to admin if in support mode (e.g. payment confirmation)
+  // Forward to admin if in support mode
   if (ctx.session.step === 'support_active') {
-    await flushPaymentNotification(ctx);
     await handleSupportMessage(ctx);
     return;
   }

@@ -55,7 +55,7 @@ export const MSG = {
   // Balance
   balance: '💳 Мій баланс',
   balanceInfo: (credits: number, regens: number) =>
-    `💳 *Ваш баланс:*\n\n📖 Кредити (розділи): *${credits}*\n🔄 Перегенерації: *${regens}*\n\nКожен новий розділ коштує 1 кредит.\nКожна перегенерація коштує 1 перегенерацію.\n\nЩоб поповнити баланс, зверніться до підтримки.`,
+    `💳 *Ваш баланс:*\n\n📖 Кредити (розділи): *${credits}*\n🔄 Перегенерації: *${regens}*\n\nКожен новий розділ коштує 1 кредит.\nКожна перегенерація коштує 1 перегенерацію.`,
   noCredits: '❌ Недостатньо кредитів.\n\nЗверніться до підтримки для поповнення балансу.',
   noRegens: '❌ Недостатньо перегенерацій.\n\nЗверніться до підтримки для поповнення балансу.',
 
@@ -123,18 +123,6 @@ export const MSG = {
   priceMenu: '💰 *Оберіть пакет:*',
   productInfo: (name: string, credits: number, regens: number, price: number) =>
     `📦 *${name}*\n\n📖 Кредитів: ${credits}\n🔄 Перегенерацій: ${regens}\n💵 Ціна: ${price} грн`,
-  paymentInfo: (name: string, credits: number, regens: number, price: number, fop: string, iban: string, edrpou: string, bank: string) =>
-    `⚠️ *Увага:* кошти не повертаються після нарахування кредитів.\n\n` +
-    `📦 *${name}*\n📖 Кредитів: ${credits}\n🔄 Перегенерацій: ${regens}\n💵 Ціна: *${price} грн*\n\n` +
-    `💳 *Реквізити для оплати:*\n` +
-    `Отримувач: ${fop}\n` +
-    `IBAN: \`${iban}\`\n` +
-    `ЄДРПОУ: ${edrpou}\n` +
-    `Банк: ${bank}\n\n` +
-    `Після оплати надішліть скріншот або файл підтвердження прямо в цьому чаті.`,
-  paymentNotification: (username: string, userId: string, productName: string, price: number, productId: string) =>
-    `💳 <b>Запит на оплату</b>\n\n👤 ${username} (ID: <code>${userId}</code>)\n📦 Пакет: <b>${productName}</b>\n💵 Сума: <b>${price} грн</b>\n\nКоманда після перевірки: <code>/add_credits ${productId}</code>`,
-
   adminNoAccess: '⛔ Немає доступу.',
   adminNotInTopic: '⚠️ Ця команда доступна лише в топіку підтримки.',
 

@@ -32,6 +32,8 @@ export const BTN = {
   exportEpubFull: '📦 Весь проєкт',
   exportTxt: '📄 TXT архів',
 
+  topUp: '💰 Поповнити баланс',
+
   // Common
   skip: '⏭ Пропустити',
   translateAndReplace: '🌐 Перекласти і замінити',
