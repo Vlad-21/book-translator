@@ -34,6 +34,13 @@ export const BTN = {
 
   topUp: '💰 Поповнити баланс',
 
+  // Admin menu
+  adminUsersCount: '👥 Кількість юзерів',
+  adminDeleteUser: '🗑 Видалити юзера',
+  adminBanUser: '🚫 Забанити юзера',
+  adminFindUser: '🔍 Знайти юзера',
+  adminBroadcast: '📢 Написати всім',
+
   // Common
   skip: '⏭ Пропустити',
   translateAndReplace: '🌐 Перекласти і замінити',

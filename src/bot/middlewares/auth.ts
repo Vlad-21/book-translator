@@ -12,8 +12,11 @@ export async function authMiddleware(ctx: BotContext, next: NextFunction): Promi
 
   // Ensure user exists in DB
   let user = await getUser(telegramId);
+  const displayName = ctx.from?.username
+    ? `@${ctx.from.username}`
+    : ctx.from?.first_name ?? telegramId;
   if (!user) {
-    user = await createUser(telegramId);
+    user = await createUser(telegramId, displayName);
   }
 
   // Check if banned
@@ -25,15 +28,8 @@ export async function authMiddleware(ctx: BotContext, next: NextFunction): Promi
   await next();
 }
 
-// Telegram's GroupAnonymousBot — sender ID when posting as group
-const ANONYMOUS_BOT_ID = 1087968824;
-
 export function isAdmin(ctx: BotContext): boolean {
-  const supportGroupId = process.env.SUPPORT_GROUP_ID;
-  if (!supportGroupId) return false;
-
-  const isFromSupportGroup = String(ctx.chat?.id) === supportGroupId;
-  const isPostingAsGroup = ctx.from?.id === ANONYMOUS_BOT_ID;
-
-  return isFromSupportGroup && isPostingAsGroup;
+  const adminId = process.env.ADMIN_TELEGRAM_ID;
+  if (!adminId) return false;
+  return String(ctx.from?.id ?? '') === adminId;
 }

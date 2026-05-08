@@ -20,12 +20,20 @@ sqlite.exec(`
   CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     telegram_id TEXT NOT NULL UNIQUE,
-    credits INTEGER NOT NULL DEFAULT 10,
-    regens INTEGER NOT NULL DEFAULT 10,
+    username TEXT,
+    credits INTEGER NOT NULL DEFAULT 5,
+    regens INTEGER NOT NULL DEFAULT 2,
     banned INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL
   )
 `);
+
+// Migrate: add username column if missing (for existing DBs)
+try {
+  sqlite.exec(`ALTER TABLE users ADD COLUMN username TEXT`);
+} catch {
+  // Column already exists — ignore
+}
 
 export type User = typeof users.$inferSelect;
 
@@ -34,12 +42,13 @@ export async function getUser(telegramId: string): Promise<User | undefined> {
   return result[0];
 }
 
-export async function createUser(telegramId: string): Promise<User> {
+export async function createUser(telegramId: string, username?: string): Promise<User> {
   const createdAt = new Date().toISOString();
   db.insert(users).values({
     telegramId,
-    credits: 10,
-    regens: 10,
+    username: username ?? null,
+    credits: 5,
+    regens: 2,
     banned: false,
     createdAt,
   }).run();
@@ -59,6 +68,18 @@ export async function updateRegens(telegramId: string, regens: number): Promise<
 
 export async function banUser(telegramId: string): Promise<void> {
   db.update(users).set({ banned: true }).where(eq(users.telegramId, telegramId)).run();
+}
+
+export async function deleteUser(telegramId: string): Promise<void> {
+  db.delete(users).where(eq(users.telegramId, telegramId)).run();
+}
+
+export async function getAllUsers(): Promise<User[]> {
+  return db.select().from(users).all();
+}
+
+export async function getUsersCount(): Promise<number> {
+  return (await getAllUsers()).length;
 }
 
 export async function isUserBanned(telegramId: string): Promise<boolean> {

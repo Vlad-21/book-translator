@@ -4,7 +4,8 @@ import type { BotContext, SessionData } from './middlewares/session.js';
 import { initialSession } from './middlewares/session.js';
 import { authMiddleware } from './middlewares/auth.js';
 import { handleStart } from './handlers/start.js';
-import { mainMenuKeyboard, replyMenuKeyboard } from './keyboards/main.js';
+import { mainMenuKeyboard, replyMenuKeyboard, adminReplyKeyboard } from './keyboards/main.js';
+import { isAdmin } from './middlewares/auth.js';
 import { BTN } from '../constants/keyboards.js';
 import { MSG } from '../constants/messages.js';
 
@@ -67,6 +68,18 @@ import {
   handleAdminAddCredits,
   handleAdminStatus,
   handleAdminBan,
+  handleAdminUsersCount,
+  handleAdminWaitDeleteId,
+  handleAdminWaitBanId,
+  handleAdminDeleteById,
+  handleAdminBanById,
+  handleAdminUsersList,
+  handleAdminWaitFindId,
+  handleAdminFindById,
+  handleAdminStartMessageToUser,
+  handleAdminSendMessageToUser,
+  handleAdminWaitBroadcast,
+  handleAdminBroadcast,
 } from './handlers/admin.js';
 
 // Price handlers
@@ -109,6 +122,13 @@ bot.callbackQuery('main_menu', handleMainMenu);
 bot.callbackQuery('my_projects', (ctx) => handleMyProjects(ctx));
 bot.callbackQuery(/^my_projects:page:(\d+)$/, (ctx) => handleMyProjects(ctx, parseInt(ctx.match[1]!)));
 bot.callbackQuery('noop', (ctx) => ctx.answerCallbackQuery());
+bot.callbackQuery(/^admin_users:(\d+)$/, async (ctx) => {
+  await ctx.answerCallbackQuery();
+  await handleAdminUsersList(ctx, parseInt(ctx.match[1]!));
+});
+bot.callbackQuery(/^admin_msg_user:(.+)$/, async (ctx) => {
+  await handleAdminStartMessageToUser(ctx, ctx.match[1]!);
+});
 bot.callbackQuery('skip_step', handleSkipStep);
 bot.callbackQuery('new_project', handleNewProject);
 bot.callbackQuery('balance', async (ctx) => {
@@ -337,6 +357,51 @@ bot.on('message:text', async (ctx) => {
     kb.text(BTN.back, 'main_menu');
     await ctx.reply(MSG.priceMenu, { reply_markup: kb, parse_mode: 'Markdown' });
     return;
+  }
+
+  // Admin reply keyboard buttons
+  if (isAdmin(ctx)) {
+    if (text === BTN.adminUsersCount) {
+      await handleAdminUsersCount(ctx);
+      return;
+    }
+    if (text === BTN.adminDeleteUser) {
+      await handleAdminWaitDeleteId(ctx);
+      return;
+    }
+    if (text === BTN.adminBanUser) {
+      await handleAdminWaitBanId(ctx);
+      return;
+    }
+    if (text === BTN.adminFindUser) {
+      await handleAdminWaitFindId(ctx);
+      return;
+    }
+    if (text === BTN.adminBroadcast) {
+      await handleAdminWaitBroadcast(ctx);
+      return;
+    }
+    if (step === 'admin_wait_delete_id') {
+      await handleAdminDeleteById(ctx);
+      return;
+    }
+    if (step === 'admin_wait_ban_id') {
+      await handleAdminBanById(ctx);
+      return;
+    }
+    if (step === 'admin_wait_find_id') {
+      await handleAdminFindById(ctx);
+      return;
+    }
+    if (step === 'admin_wait_broadcast') {
+      await handleAdminBroadcast(ctx);
+      return;
+    }
+    if (step?.startsWith('admin_msg_to:')) {
+      const telegramId = step.replace('admin_msg_to:', '');
+      await handleAdminSendMessageToUser(ctx, telegramId);
+      return;
+    }
   }
 
   // Handle support active messages

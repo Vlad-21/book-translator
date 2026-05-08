@@ -110,6 +110,19 @@ export const MSG = {
   exportNoChapters: '❌ Немає перекладених розділів для експорту.',
 
   // Admin
+  adminUsersCount: (count: number) => `👥 Загальна кількість користувачів: *${count}*`,
+  adminWaitDeleteId: '🗑 Введіть Telegram ID користувача для видалення:',
+  adminWaitBanId: '🚫 Введіть Telegram ID користувача для блокування:',
+  adminDeleted: (telegramId: string) => `✅ Користувача \`${telegramId}\` видалено.`,
+  adminWaitFindId: '🔍 Введіть Telegram ID користувача:',
+  adminUserInfo: (name: string, telegramId: string, credits: number, regens: number, projects: number, banned: boolean) =>
+    `👤 *${name}*\nID: \`${telegramId}\`\n💳 Кредити: ${credits}\n🔄 Перегенерації: ${regens}\n📚 Проєктів: ${projects}\n🚫 Заблоковано: ${banned ? 'Так' : 'Ні'}`,
+  adminWaitMessageTo: (name: string) => `✉️ Введіть повідомлення для ${name}:`,
+  adminWaitBroadcast: '📢 Введіть повідомлення для розсилки всім користувачам:',
+  adminMessageSent: (telegramId: string) => `✅ Повідомлення надіслано користувачу \`${telegramId}\`.`,
+  adminMessageFailed: (telegramId: string) => `⚠️ Не вдалося надіслати \`${telegramId}\`.`,
+  adminBroadcastDone: (sent: number, failed: number) => `✅ Розсилку завершено.\n\nНадіслано: ${sent}\nПомилок: ${failed}`,
+  adminBroadcastHeader: '📢 *Повідомлення від адміністратора:*\n\n',
   adminCreditAdded: (productName: string, added_credits: number, added_regens: number, credits: number, regens: number) =>
     `✅ Нараховано «${productName}» (+${added_credits} кред., +${added_regens} реген.).\n\nПоточний баланс:\n📖 Кредити: ${credits}\n🔄 Перегенерації: ${regens}`,
   adminStatus: (telegramId: string, credits: number, regens: number, banned: boolean) =>
