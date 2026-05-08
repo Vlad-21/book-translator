@@ -1,4 +1,4 @@
-import { InlineKeyboard } from 'grammy';
+import { InlineKeyboard, InputFile } from 'grammy';
 import type { BotContext } from '../middlewares/session.js';
 import { MSG } from '../../constants/messages.js';
 import { getUser, addCreditsPackage, banUser, deleteUser, getUsersCount, getAllUsers } from '../../db/queries.js';
@@ -7,6 +7,8 @@ import { threadUserMap } from '../../services/support.js';
 import { isAdmin } from '../middlewares/auth.js';
 import { listProjects } from '../../utils/project.js';
 import { escapeMd } from '../../utils/markdown.js';
+import { BTN } from '../../constants/keyboards.js';
+import { getLastLogLines } from '../../utils/logger.js';
 
 const USERS_PAGE_SIZE = 5;
 
@@ -180,7 +182,9 @@ export async function handleAdminFindById(ctx: BotContext): Promise<void> {
   }
   const projectCount = (await listProjects(telegramId)).length;
   const name = escapeMd(user.username && user.username !== telegramId ? user.username : telegramId);
-  const kb = new InlineKeyboard().text('✉️ Написати повідомлення', `admin_msg_user:${telegramId}`);
+  const kb = new InlineKeyboard()
+    .text('✉️ Написати повідомлення', `admin_msg_user:${telegramId}`).row()
+    .text('➕ Нарахувати', `admin_grant:${telegramId}`);
   await ctx.reply(MSG.adminUserInfo(name, telegramId, user.credits, user.regens, projectCount, user.banned), {
     parse_mode: 'Markdown',
     reply_markup: kb,
@@ -214,6 +218,57 @@ export async function handleAdminSendMessageToUser(ctx: BotContext, telegramId: 
 export async function handleAdminWaitBroadcast(ctx: BotContext): Promise<void> {
   ctx.session.step = 'admin_wait_broadcast';
   await ctx.reply(MSG.adminWaitBroadcast);
+}
+
+export async function handleAdminGrantMenu(ctx: BotContext, telegramId: string): Promise<void> {
+  await ctx.answerCallbackQuery();
+  const user = await getUser(telegramId);
+  if (!user) {
+    await ctx.editMessageText(MSG.adminNotFound);
+    return;
+  }
+
+  const kb = new InlineKeyboard();
+  for (const product of PRODUCTS) {
+    kb.text(
+      `${product.name} +${product.credits} кред. / +${product.regens} реген.`,
+      `admin_grant_product:${telegramId}:${product.id}`,
+    ).row();
+  }
+  kb.text(BTN.back, `admin_msg_user:${telegramId}`);
+
+  const name = escapeMd(user.username && user.username !== telegramId ? user.username : telegramId);
+  await ctx.editMessageText(
+    `➕ *Нарахувати кредити*\n\nКористувач: ${name}\nПоточний баланс: ${user.credits} кред. / ${user.regens} реген.\n\nОберіть пакет:`,
+    { parse_mode: 'Markdown', reply_markup: kb },
+  );
+}
+
+export async function handleAdminGrantProduct(ctx: BotContext, telegramId: string, productId: string): Promise<void> {
+  await ctx.answerCallbackQuery();
+  const product = PRODUCTS.find((p) => p.id === productId);
+  if (!product) return;
+
+  try {
+    const updated = await addCreditsPackage(telegramId, product.credits, product.regens);
+    await ctx.editMessageText(
+      MSG.adminCreditAdded(product.name, product.credits, product.regens, updated.credits, updated.regens),
+      { parse_mode: 'Markdown' },
+    );
+    await ctx.api.sendMessage(
+      parseInt(telegramId, 10),
+      MSG.creditsReceived(product.name, product.credits, product.regens, updated.credits, updated.regens),
+      { parse_mode: 'Markdown' },
+    );
+  } catch {
+    await ctx.reply(MSG.adminNotFound);
+  }
+}
+
+export async function handleAdminLogs(ctx: BotContext): Promise<void> {
+  const logs = await getLastLogLines(100);
+  const buffer = Buffer.from(logs, 'utf-8');
+  await ctx.replyWithDocument(new InputFile(buffer, 'app.log'));
 }
 
 export async function handleAdminBroadcast(ctx: BotContext): Promise<void> {

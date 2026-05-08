@@ -80,6 +80,9 @@ import {
   handleAdminSendMessageToUser,
   handleAdminWaitBroadcast,
   handleAdminBroadcast,
+  handleAdminLogs,
+  handleAdminGrantMenu,
+  handleAdminGrantProduct,
 } from './handlers/admin.js';
 
 // Price handlers
@@ -128,6 +131,12 @@ bot.callbackQuery(/^admin_users:(\d+)$/, async (ctx) => {
 });
 bot.callbackQuery(/^admin_msg_user:(.+)$/, async (ctx) => {
   await handleAdminStartMessageToUser(ctx, ctx.match[1]!);
+});
+bot.callbackQuery(/^admin_grant:(.+)$/, async (ctx) => {
+  await handleAdminGrantMenu(ctx, ctx.match[1]!);
+});
+bot.callbackQuery(/^admin_grant_product:([^:]+):(.+)$/, async (ctx) => {
+  await handleAdminGrantProduct(ctx, ctx.match[1]!, ctx.match[2]!);
 });
 bot.callbackQuery('skip_step', handleSkipStep);
 bot.callbackQuery('new_project', handleNewProject);
@@ -379,6 +388,10 @@ bot.on('message:text', async (ctx) => {
     }
     if (text === BTN.adminBroadcast) {
       await handleAdminWaitBroadcast(ctx);
+      return;
+    }
+    if (text === BTN.adminLogs) {
+      await handleAdminLogs(ctx);
       return;
     }
     if (step === 'admin_wait_delete_id') {

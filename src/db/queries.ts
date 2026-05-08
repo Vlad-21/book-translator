@@ -35,6 +35,13 @@ try {
   // Column already exists — ignore
 }
 
+sqlite.exec(`
+  CREATE TABLE IF NOT EXISTS processed_payments (
+    invoice_id TEXT NOT NULL PRIMARY KEY,
+    created_at TEXT NOT NULL
+  )
+`);
+
 export type User = typeof users.$inferSelect;
 
 export async function getUser(telegramId: string): Promise<User | undefined> {
@@ -85,6 +92,14 @@ export async function getUsersCount(): Promise<number> {
 export async function isUserBanned(telegramId: string): Promise<boolean> {
   const user = await getUser(telegramId);
   return user?.banned ?? false;
+}
+
+export function isPaymentProcessed(invoiceId: string): boolean {
+  return !!sqlite.prepare('SELECT invoice_id FROM processed_payments WHERE invoice_id = ?').get(invoiceId);
+}
+
+export function markPaymentProcessed(invoiceId: string): void {
+  sqlite.prepare('INSERT OR IGNORE INTO processed_payments (invoice_id, created_at) VALUES (?, ?)').run(invoiceId, new Date().toISOString());
 }
 
 export async function addCreditsPackage(telegramId: string, credits: number, regens: number): Promise<User> {

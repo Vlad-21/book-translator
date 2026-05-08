@@ -40,6 +40,7 @@ export const BTN = {
   adminBanUser: '🚫 Забанити юзера',
   adminFindUser: '🔍 Знайти юзера',
   adminBroadcast: '📢 Написати всім',
+  adminLogs: '📋 Логи',
 
   // Common
   skip: '⏭ Пропустити',
@@ -52,4 +53,5 @@ export const BTN = {
   confirm: '✅ Підтвердити',
   exitSupport: '🚪 Вийти з підтримки',
   confirmPayment: '✅ Підтвердити оплату',
+  pay: '💳 Оплатити',
 };

@@ -1,42 +1,86 @@
+import 'dotenv/config';
 import type { IncomingMessage, ServerResponse } from 'http';
+import { Bot } from 'grammy';
+import { verifyWebhook } from '../services/monobank.js';
+import { addCreditsPackage, isPaymentProcessed, markPaymentProcessed } from '../db/queries.js';
+import { PRODUCTS } from '../constants/products.js';
+import { MSG } from '../constants/messages.js';
+import { logger } from '../utils/logger.js';
 
-// TODO: implement signature verification specific to the payment provider
-function verifySignature(_req: IncomingMessage, _body: string): boolean {
-  return true;
+const bot = new Bot(process.env.BOT_TOKEN!);
+
+interface MonobankWebhookPayload {
+  invoiceId: string;
+  status: string;
+  reference?: string;
 }
 
 export async function handlePaymentWebhook(req: IncomingMessage, res: ServerResponse): Promise<void> {
-  let body = '';
+  const chunks: Buffer[] = [];
 
-  req.on('data', (chunk: Buffer) => {
-    body += chunk.toString();
-  });
+  req.on('data', (chunk: Buffer) => chunks.push(chunk));
 
   req.on('end', async () => {
     try {
-      if (!verifySignature(req, body)) {
+      const body = Buffer.concat(chunks).toString();
+      const xSign = req.headers['x-sign'] as string;
+
+      const skipVerify = process.env.MONO_SKIP_VERIFY === 'true';
+      const verified = skipVerify || verifyWebhook(body, xSign);
+
+      if (!verified) {
+        logger.error('[payment] signature verification failed');
         res.writeHead(403).end('Forbidden');
         return;
       }
 
-      // TODO: parse payment provider payload
-      // const payload = JSON.parse(body);
+      const payload = JSON.parse(body) as MonobankWebhookPayload;
 
-      // TODO: extract order/product ID and user Telegram ID from payload
+      if (payload.status !== 'success') {
+        res.writeHead(200).end('OK');
+        return;
+      }
 
-      // TODO: verify payment status (e.g. payload.status === 'success')
+      const { invoiceId, reference } = payload;
 
-      // TODO: grant credits to user
-      // const { addCredits } = await import('../db/queries.js');
-      // await addCredits(telegramId, product.credits, product.regens);
+      if (!reference) {
+        logger.error('[payment] missing reference in payload');
+        res.writeHead(200).end('OK');
+        return;
+      }
 
-      // TODO: notify user via Telegram
-      // await bot.api.sendMessage(telegramId, MSG.creditsReceived(...));
+      if (isPaymentProcessed(invoiceId)) {
+        logger.info(`[payment] duplicate webhook ignored: ${invoiceId}`);
+        res.writeHead(200).end('OK');
+        return;
+      }
+
+      // Parse reference: user_{userId}_plan_{productId}_{timestamp}
+      const parts = reference.split('_');
+      const userId = parts[1];
+      const productId = parts[3];
+
+      const product = PRODUCTS.find((p) => p.id === productId);
+      if (!product || !userId) {
+        logger.error(`[payment] unknown product or userId — reference: ${reference}`);
+        res.writeHead(200).end('OK');
+        return;
+      }
+
+      const updated = await addCreditsPackage(userId, product.credits, product.regens);
+      markPaymentProcessed(invoiceId);
+      logger.info(`[payment] credits granted — user: ${userId}, product: ${productId}, balance: ${updated.credits}/${updated.regens}`);
+
+      await bot.api.sendMessage(
+        userId,
+        MSG.creditsReceived(product.name, product.credits, product.regens, updated.credits, updated.regens),
+        { parse_mode: 'Markdown' },
+      );
 
       res.writeHead(200).end('OK');
     } catch (err) {
-      console.error('[payment_webhook]', err);
-      res.writeHead(500).end('Internal Server Error');
+      logger.error(`[payment] unhandled error: ${String(err)}`);
+      res.writeHead(200).end('OK');
     }
   });
 }

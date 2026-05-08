@@ -21,4 +21,11 @@ export const PRODUCTS: Product[] = [
     regens: 8,
     price: 199,
   },
+  {
+    id: 'pro',
+    name: 'Про',
+    credits: 100,
+    regens: 20,
+    price: 499,
+  },
 ];

@@ -6,7 +6,8 @@
     "dev": "DOTENV_CONFIG_PATH=.env.local tsx watch src/bot/bot.ts",
     "build": "tsc",
     "start": "node dist/bot/bot.js",
-    "start:server": "node dist/server.js"
+    "start:server": "node dist/server.js",
+    "dev:server": "DOTENV_CONFIG_PATH=.env.local tsx watch src/server.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.36.0",
