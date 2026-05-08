@@ -29,15 +29,14 @@ export const createInvoice = async (params: {
 };
 
 export const verifyWebhook = (body: string, xSign: string): boolean => {
+  if (!process.env.MONO_PUB_KEY || !xSign) return false;
   try {
-    const pubKey = crypto.createPublicKey({
-      key: Buffer.from(process.env.MONO_PUB_KEY!, 'base64'),
-      format: 'der',
-      type: 'spki',
-    });
+    // Key from Monobank is base64-encoded PEM (ECDSA)
+    const pem = Buffer.from(process.env.MONO_PUB_KEY, 'base64').toString('utf-8');
     const verify = crypto.createVerify('SHA256');
-    verify.update(body);
-    return verify.verify(pubKey, Buffer.from(xSign, 'base64'));
+    verify.write(body);
+    verify.end();
+    return verify.verify(pem, Buffer.from(xSign, 'base64'));
   } catch {
     return false;
   }
