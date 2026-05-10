@@ -1,7 +1,9 @@
 import JSZip from 'jszip';
 import fs from 'fs/promises';
 import path from 'path';
+import mammoth from 'mammoth';
 import type { ProjectConfig, ChapterMeta } from '../utils/project.js';
+import type { DocxImage } from './files.js';
 
 function escapeXml(str: string): string {
   return str
@@ -37,7 +39,7 @@ function txtToXhtml(chapterNum: string, chapterTitle: string, text: string): str
   <link rel="stylesheet" type="text/css" href="styles.css"/>
 </head>
 <body>
-  <h1>Розділ ${escapeXml(chapterNum)}: ${escapeXml(chapterTitle)}</h1>
+  <h1>${chapterTitle ? `Розділ ${escapeXml(chapterNum)}: ${escapeXml(chapterTitle)}` : `Розділ ${escapeXml(chapterNum)}`}</h1>
   <div class="chapter-content">
     ${paragraphs}
   </div>
@@ -102,6 +104,87 @@ p.thought {
 .image-container img {
   max-width: 100%;
 }`;
+}
+
+async function extractTextFromXml(buffer: Buffer): Promise<string> {
+  const zip = await JSZip.loadAsync(buffer);
+  const docFile = zip.file('word/document.xml');
+  if (!docFile) return '';
+  const xml = await docFile.async('string');
+  const paragraphs: string[] = [];
+  const paraRegex = /<w:p(?:\s[^>]*)?>[\s\S]*?<\/w:p>/g;
+  let match;
+  while ((match = paraRegex.exec(xml)) !== null) {
+    const para = match[0];
+    const texts = [...para.matchAll(/<w:t[^>]*>([^<]*)<\/w:t>/g)]
+      .map((m) => (m[1] ?? '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>'))
+      .join('');
+    if (texts.trim()) paragraphs.push(texts);
+  }
+  return paragraphs.join('\n');
+}
+
+async function readChapterContent(
+  projectDir: string,
+  chapterNumber: string,
+): Promise<{ text: string; images: DocxImage[] }> {
+  const docxPath = path.join(projectDir, 'chapters', `ch_${chapterNumber}.docx`);
+  const txtPath = path.join(projectDir, 'chapters', `ch_${chapterNumber}.txt`);
+
+  let buffer: Buffer | null = null;
+  try {
+    buffer = await fs.readFile(docxPath);
+  } catch { /* no docx */ }
+
+  if (buffer) {
+    // Extract images (best effort, errors are non-fatal)
+    const images: DocxImage[] = [];
+    try {
+      const promises: Promise<void>[] = [];
+      await mammoth.convertToHtml(
+        { buffer },
+        {
+          convertImage: mammoth.images.imgElement((image) => {
+            const p = image.read('base64').then((base64) => {
+              images.push({
+                buffer: Buffer.from(base64 as string, 'base64'),
+                contentType: image.contentType,
+              });
+            });
+            promises.push(p as Promise<void>);
+            return Promise.resolve({ src: '' });
+          }),
+        },
+      );
+      await Promise.all(promises);
+    } catch { /* skip image extraction errors */ }
+
+    // Extract text — try mammoth, fall back to direct XML parse
+    let text = '';
+    try {
+      const textResult = await mammoth.extractRawText({ buffer });
+      text = textResult.value;
+    } catch {
+      text = await extractTextFromXml(buffer);
+    }
+
+    return { text, images };
+  }
+
+  // Legacy .txt fallback
+  try {
+    const text = await fs.readFile(txtPath, 'utf-8');
+    return { text, images: [] };
+  } catch {
+    return { text: '', images: [] };
+  }
+}
+
+function getExtFromContentType(contentType: string): string {
+  if (contentType === 'image/png') return 'png';
+  if (contentType === 'image/gif') return 'gif';
+  if (contentType === 'image/webp') return 'webp';
+  return 'jpg';
 }
 
 function getImageMediaType(filename: string): string {
@@ -242,14 +325,14 @@ export async function buildEpub(projectDir: string, config: ProjectConfig): Prom
     for (const ch of volumeGroups.get(vol)!) {
       const chCoverName = `ch${ch.number}_cover.jpg`;
       if (await fileExists(path.join(imagesDir, chCoverName))) addImageFile(chCoverName);
-      items.push({ id: `ch${ch.number}`, label: `Розділ ${ch.number}: ${ch.title}`, ch });
+      items.push({ id: `ch${ch.number}`, label: ch.title ? `Розділ ${ch.number}: ${ch.title}` : `Розділ ${ch.number}`, ch });
     }
   }
 
   for (const ch of noVolume) {
     const chCoverName = `ch${ch.number}_cover.jpg`;
     if (await fileExists(path.join(imagesDir, chCoverName))) addImageFile(chCoverName);
-    items.push({ id: `ch${ch.number}`, label: `Розділ ${ch.number}: ${ch.title}`, ch });
+    items.push({ id: `ch${ch.number}`, label: ch.title ? `Розділ ${ch.number}: ${ch.title}` : `Розділ ${ch.number}`, ch });
   }
 
   const zip = new JSZip();
@@ -269,34 +352,41 @@ export async function buildEpub(projectDir: string, config: ProjectConfig): Prom
   const hasCover = await fileExists(coverPath);
   if (hasCover) zip.file('OEBPS/cover.jpg', await fs.readFile(coverPath));
 
-  // Images
-  for (const relPath of allImageFiles) {
-    const fullPath = path.join(imagesDir, relPath);
-    try {
-      zip.file(`OEBPS/images/${relPath}`, await fs.readFile(fullPath));
-    } catch { /* skip missing */ }
-  }
-
   zip.file('OEBPS/styles.css', generateStyles());
 
-  // XHTML files
+  // XHTML files — docx-embedded images are added to zip here, disk images tracked for later
   for (const item of items) {
     if (item.isVolume) {
       zip.file(`OEBPS/${item.id}.xhtml`, generateVolumeXhtml(item.volume!));
     } else if (item.ch) {
-      const chapterPath = path.join(projectDir, 'chapters', `${item.ch.number}.txt`);
-      let content = '';
-      try {
-        content = await fs.readFile(chapterPath, 'utf-8');
-      } catch { /* empty chapter */ }
+      const { text: content, images: docxImages } = await readChapterContent(projectDir, item.ch.number);
+
+      // Embed docx-internal images directly into zip
+      let docxImgMarkers = '';
+      for (let i = 0; i < docxImages.length; i++) {
+        const img = docxImages[i]!;
+        const ext = getExtFromContentType(img.contentType);
+        const imgName = `ch${item.ch.number}_docx_${i}.${ext}`;
+        addImageFile(imgName);
+        zip.file(`OEBPS/images/${imgName}`, img.buffer);
+        docxImgMarkers += `{{IMAGE:${imgName}}}\n`;
+      }
 
       const chCoverName = `ch${item.ch.number}_cover.jpg`;
-      const textWithCover = allImageFiles.includes(chCoverName)
-        ? `{{IMAGE:${chCoverName}}}\n${content}`
-        : content;
+      const coverMarker = allImageFiles.includes(chCoverName) ? `{{IMAGE:${chCoverName}}}\n` : '';
+      const fullText = coverMarker + docxImgMarkers + content;
 
-      zip.file(`OEBPS/${item.id}.xhtml`, txtToXhtml(item.ch.number, item.ch.title, textWithCover));
+      zip.file(`OEBPS/${item.id}.xhtml`, txtToXhtml(item.ch.number, item.ch.title, fullText));
     }
+  }
+
+  // Disk images (gallery illustrations, chapter covers)
+  for (const relPath of allImageFiles) {
+    if (zip.files[`OEBPS/images/${relPath}`]) continue; // already added (docx-embedded)
+    const fullPath = path.join(imagesDir, relPath);
+    try {
+      zip.file(`OEBPS/images/${relPath}`, await fs.readFile(fullPath));
+    } catch { /* skip missing */ }
   }
 
   zip.file('OEBPS/content.opf', generateContentOpf(config, items, hasCover, allImageFiles));

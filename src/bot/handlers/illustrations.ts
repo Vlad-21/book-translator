@@ -23,21 +23,8 @@ export async function handleIllustrationMenu(ctx: BotContext, projectId: string)
 
     const kb = new InlineKeyboard()
       .text(BTN.setCover, `illustration_cover:${projectId}`)
-      .row();
-
-    // Get unique volumes
-    const volumes = [...new Set(config.chapters.filter((c) => c.volume).map((c) => c.volume!))];
-    for (const vol of volumes) {
-      kb.text(`📁 Ілюстрації тому ${vol}`, `illustration_vol:${projectId}:${vol}`).row();
-    }
-
-    // Chapters with no image
-    for (const ch of config.chapters.filter((c) => c.status === 'translated')) {
-      const icon = ch.hasImage ? '🖼' : '📄';
-      kb.text(`${icon} Гл. ${ch.number}: ${ch.title}`, `illustration_ch:${projectId}:${ch.number}`).row();
-    }
-
-    kb.text(BTN.backToProject, `project:${projectId}`);
+      .row()
+      .text(BTN.backToProject, `project:${projectId}`);
 
     await ctx.editMessageText(MSG.illustrationMenu(config.title), { reply_markup: kb });
   } catch {

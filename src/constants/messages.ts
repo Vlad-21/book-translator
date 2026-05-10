@@ -45,7 +45,7 @@ export const MSG = {
 *5. Експорт*
 Готовий переклад можна скачати як:
 — 📦 EPUB — з ілюстраціями, структурою томів і змістом
-— 📄 TXT архів — окремі файли для кожного розділу
+— 📦 DOCX архів — окремі файли для кожного розділу
 
 *Баланс*
 — 1 кредит = 1 розділ
@@ -69,19 +69,22 @@ export const MSG = {
 
   // Chapters
   chapterMenu: (num: string, title: string, status: string) =>
-    `📄 Розділ ${num}: «${title}»\n\nСтатус: ${status === 'translated' ? '✅ Перекладено' : '⏳ Очікує перекладу'}\n\nОберіть дію:`,
+    `📄 ${title ? `Розділ ${num}: «${title}»` : `Розділ ${num}`}\n\nСтатус: ${status === 'translated' ? '✅ Перекладено' : '⏳ Очікує перекладу'}\n\nОберіть дію:`,
   chapterList: (title: string) => `📖 Розділи проєкту «${title}»:`,
   noChapters: '📭 Розділів ще немає.\n\nДодайте перший розділ за допомогою кнопки нижче.',
   chapterAdded: '✅ Розділ доданий.',
   chapterFileReceived: '📄 Файл отримано, починаємо переклад...',
-  chapterTranslating: (num: string, title: string) => `⏳ Перекладаємо розділ ${num}: «${title}»...\n\nЦе може зайняти кілька хвилин.`,
-  chapterTranslated: (num: string, title: string) => `✅ Розділ ${num}: «${title}» успішно перекладений!`,
+  chapterTranslating: (num: string, title: string) =>
+    title ? `⏳ Перекладаємо розділ ${num}: «${title}»...\n\nЦе може зайняти кілька хвилин.` : `⏳ Перекладаємо розділ ${num}...\n\nЦе може зайняти кілька хвилин.`,
+  chapterTranslated: (num: string, title: string) =>
+    title ? `✅ Розділ ${num}: «${title}» успішно перекладений!` : `✅ Розділ ${num} успішно перекладений!`,
   chapterTranslationError: '❌ Помилка при перекладі. Спробуйте ще раз.',
-  chapterRegenConfirm: (num: string, title: string) => `🔄 Перегенерувати розділ ${num}: «${title}»?\n\nЦе коштуватиме 1 перегенерацію.`,
+  chapterRegenConfirm: (num: string, title: string) =>
+    title ? `🔄 Перегенерувати розділ ${num}: «${title}»?\n\nЦе коштуватиме 1 перегенерацію.` : `🔄 Перегенерувати розділ ${num}?\n\nЦе коштуватиме 1 перегенерацію.`,
   chapterDeleted: '🗑 Розділ видалений.',
   chapterDownload: '⬇️ Завантажуємо файл...',
-  chapterWaitFile: '📄 Надішліть файл розділу (TXT, DOCX або PDF):',
-  chapterWaitTitle: '✏️ Введіть назву розділу:',
+  chapterWaitFile: '📄 Надішліть файл розділу у форматі DOCX:',
+  chapterWaitTitle: '✏️ Введіть назву розділу або `-` щоб пропустити:',
   chapterWaitNumber: '🔢 Введіть номер розділу (наприклад: 4):',
   chapterWaitVolume: '📚 Введіть номер тому (або `-` якщо без тому):',
   chapterExistsWarning: (num: string) =>
@@ -89,6 +92,9 @@ export const MSG = {
   chapterReplaced: (num: string) => `✅ Розділ №${num} замінено.`,
   chapterRenamed: '✅ Назва розділу оновлена.',
   chapterRenamePrompt: '✏️ Введіть нову назву розділу:',
+  chapterWaitEditedFile: '⬆️ Надішліть відредагований файл (.docx):',
+  chapterEditedUploaded: (num: string) => `✅ Розділ №${num} оновлено.`,
+  onlyDocxAllowed: '❌ Завантажте тільки .docx файл.',
 
   // Illustrations
   illustrationMenu: (title: string) => `🖼 Ілюстрації проєкту «${title}»\n\nОберіть тип ілюстрації:`,
@@ -105,8 +111,8 @@ export const MSG = {
   exportEpubBuilding: '⏳ Збираємо EPUB...',
   exportEpubReady: '✅ EPUB готовий!',
   exportEpubError: '❌ Помилка при створенні EPUB.',
-  exportTxtBuilding: '⏳ Підготовка TXT файлів...',
-  exportTxtReady: '✅ Файли готові!',
+  exportDocxBuilding: '⏳ Підготовка DOCX файлів...',
+  exportDocxReady: '✅ Архів готовий!',
   exportNoChapters: '❌ Немає перекладених розділів для експорту.',
 
   // Admin
@@ -148,7 +154,7 @@ export const MSG = {
   // Errors
   unknownError: '❌ Сталася помилка. Спробуйте пізніше.',
   fileError: '❌ Помилка при обробці файлу. Перевірте формат і спробуйте ще раз.',
-  unsupportedFormat: '❌ Непідтримуваний формат файлу. Використовуйте TXT, DOCX або PDF.',
+  unsupportedFormat: '❌ Непідтримуваний формат файлу. Надішліть файл у форматі DOCX.',
   fileTooLarge: (chars: number) =>
     `❌ Файл завеликий: ${chars.toLocaleString('uk-UA')} символів.\n\nМаксимальний розмір — 20 000 символів. Розбийте текст на менші частини.`,
 };

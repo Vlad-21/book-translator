@@ -8,6 +8,7 @@ export interface SessionData {
   pendingChapterNumber: string | null;
   pendingChapterVolume: string | null;
   pendingIllustrationTarget: string | null; // 'cover' | 'vol:{n}' | 'ch:{num}'
+  pendingDocxSourcePath: string | null;     // tmp path to original docx for image extraction
 }
 
 export type BotContext = Context & SessionFlavor<SessionData>;
@@ -21,5 +22,6 @@ export function initialSession(): SessionData {
     pendingChapterNumber: null,
     pendingChapterVolume: null,
     pendingIllustrationTarget: null,
+    pendingDocxSourcePath: null,
   };
 }

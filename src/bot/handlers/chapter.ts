@@ -20,20 +20,20 @@ import { getUser, updateCredits, updateRegens } from '../../db/queries.js';
 
 import { translateChapter, regenerateChapter, updateContext } from '../../services/translation.js';
 import { extractText, getMimeType, isSupportedFormat } from '../../services/files.js';
-import { buildEpub } from '../../services/epub.js';
+import { applyTranslationToDocx, createDocxFromText } from '../../utils/docx-helper.js';
 
 function getUserId(ctx: BotContext): string {
   return String(ctx.from?.id ?? '');
 }
 
-function padNumber(n: number): string {
-  return String(n).padStart(3, '0');
+function nextChapterNumber(chapters: ChapterMeta[]): string {
+  if (chapters.length === 0) return '1';
+  const max = Math.max(...chapters.map((ch) => parseInt(ch.number, 10)));
+  return String(max + 1);
 }
 
-function nextChapterNumber(chapters: ChapterMeta[]): string {
-  if (chapters.length === 0) return '001';
-  const max = Math.max(...chapters.map((ch) => parseInt(ch.number, 10)));
-  return padNumber(max + 1);
+function chapterLabel(ch: ChapterMeta): string {
+  return ch.title ? `Розділ ${ch.number}: ${ch.title}` : `Розділ ${ch.number}`;
 }
 
 // ─── Callbacks ───────────────────────────────────────────────────────────────
@@ -66,7 +66,7 @@ export async function handleChapterList(ctx: BotContext, projectId: string, page
     for (const ch of slice) {
       const statusIcon = ch.status === 'translated' ? '✅' : '⏳';
       const volLabel = ch.volume ? ` [Т${ch.volume}]` : '';
-      kb.text(`${statusIcon} ${ch.number}. ${ch.title}${volLabel}`, `chapter:${projectId}:${ch.number}`).row();
+      kb.text(`${statusIcon} ${chapterLabel(ch)}${volLabel}`, `chapter:${projectId}:${ch.number}`).row();
     }
 
     if (totalPages > 1) {
@@ -80,7 +80,7 @@ export async function handleChapterList(ctx: BotContext, projectId: string, page
     }
 
     kb.text(BTN.addChapter, `chapter_add:${projectId}`).row()
-      .text(BTN.exportTxt, `export_txt:${projectId}`).row()
+      .text(BTN.exportDocx, `export_docx:${projectId}`).row()
       .text(BTN.backToProject, `project:${projectId}`);
 
     await ctx.editMessageText(MSG.chapterList(config.title), { reply_markup: kb });
@@ -145,21 +145,30 @@ export async function handleChapterTranslate(
     const chapter = config.chapters.find((c) => c.number === num);
     if (!chapter) return;
 
-    // Read source (pending) text
     const chapterPath = getChapterPath(projectDir, num);
-    const sourceText = await fs.readFile(chapterPath, 'utf-8');
+    const originPath = getOriginPath(projectDir, num);
+    const hasOriginDocx = await hasOrigin(projectDir, num);
 
-    // Deduct credit
+    let sourceText: string;
+    let originBuffer: Buffer | undefined;
+
+    if (hasOriginDocx) {
+      originBuffer = await fs.readFile(originPath);
+      sourceText = await extractText(originPath, getMimeType(path.basename(originPath)));
+    } else {
+      sourceText = await extractText(chapterPath, getMimeType(path.basename(chapterPath)));
+    }
+
     await updateCredits(userId, user.credits - 1);
 
-    // Send progress message
     const progressMsg = await ctx.reply(MSG.chapterTranslating(num, chapter.title));
 
-    // Translate (Translator → Editor pipeline)
     const translated = await translateChapter(sourceText, config, projectDir);
 
-    // Save translated text
-    await fs.writeFile(chapterPath, translated, 'utf-8');
+    const docxBuffer = originBuffer
+      ? await applyTranslationToDocx(originBuffer, translated)
+      : await createDocxFromText(translated);
+    await fs.writeFile(chapterPath, docxBuffer);
 
     // Update chapter status
     chapter.status = 'translated';
@@ -234,15 +243,16 @@ export async function handleChapterRegenExecute(
     if (!chapter) return;
 
     const originPath = getOriginPath(projectDir, num);
-    const text = await fs.readFile(originPath, 'utf-8');
+    const originBuffer = await fs.readFile(originPath);
+    const text = await extractText(originPath, getMimeType(path.basename(originPath)));
 
     await updateRegens(userId, user.regens - 1);
 
     const progressMsg = await ctx.reply(MSG.chapterTranslating(num, chapter.title));
 
-    // Regenerate (Translator → Fact Checker → Editor pipeline)
     const translated = await regenerateChapter(text, config, projectDir);
-    await fs.writeFile(getChapterPath(projectDir, num), translated, 'utf-8');
+    const regenDocx = await applyTranslationToDocx(originBuffer, translated);
+    await fs.writeFile(getChapterPath(projectDir, num), regenDocx);
     chapter.status = 'translated';
     await saveConfig(projectDir, config);
 
@@ -257,7 +267,6 @@ export async function handleChapterRegenExecute(
     });
 
     updateContext(projectDir, text, translated, config).catch((err) => console.error('[context_update]', err));
-    buildEpub(projectDir, config).catch((err) => console.error('[epub_rebuild]', err));
   } catch (err) {
     console.error('[chapter_regen]', err);
     await ctx.reply(MSG.chapterTranslationError);
@@ -280,12 +289,12 @@ export async function handleChapterDownload(
 
     const chapterPath = getChapterPath(projectDir, num);
     const content = await fs.readFile(chapterPath);
-    const safeTitle = chapter.title.replace(/[^a-zA-Z0-9а-яА-ЯіІїЇєЄ\s]/g, '').trim();
-    const filename = `${num}_${safeTitle}.txt`;
+    const safeTitle = chapter.title ? chapter.title.replace(/[^a-zA-Z0-9а-яА-ЯіІїЇєЄ\s]/g, '').trim() : '';
+    const filename = safeTitle ? `ch_${num}_${safeTitle}.docx` : `ch_${num}.docx`;
 
     await ctx.replyWithDocument(
       new InputFile(content, filename),
-      { caption: `📄 Глава ${num}: ${chapter.title}` },
+      { caption: `📄 ${chapterLabel(chapter)}` },
     );
   } catch {
     await ctx.reply(MSG.unknownError);
@@ -358,11 +367,10 @@ export async function handleChapterTextStep(ctx: BotContext): Promise<boolean> {
           await ctx.reply(MSG.chapterRenamed, {
             reply_markup: await chapterMenuKeyboard(projectId, chapter, projectDir),
           });
-          buildEpub(projectDir, config).catch((err) => console.error('[epub_rebuild]', err));
         }
       } else {
-        // New chapter - save title and ask for number
-        ctx.session.pendingChapterTitle = text;
+        // New chapter - save title (empty if skipped) and ask for number
+        ctx.session.pendingChapterTitle = text === '-' ? '' : text;
         ctx.session.step = 'chapter_wait_number';
         const kb = new InlineKeyboard().text(BTN.cancel, `chapters:${projectId}`);
         await ctx.reply(MSG.chapterWaitNumber, { reply_markup: kb });
@@ -383,7 +391,7 @@ export async function handleChapterTextStep(ctx: BotContext): Promise<boolean> {
       return true;
     }
 
-    ctx.session.pendingChapterNumber = padNumber(parsed);
+    ctx.session.pendingChapterNumber = String(parsed);
     ctx.session.step = 'chapter_wait_file';
     const kb = new InlineKeyboard().text(BTN.cancel, `chapters:${projectId}`);
     await ctx.reply(MSG.chapterWaitFile, { reply_markup: kb });
@@ -412,8 +420,8 @@ export async function handleChapterFile(ctx: BotContext): Promise<boolean> {
     return true;
   }
 
-  const title = ctx.session.pendingChapterTitle ?? 'Без назви';
-  const chapterNum = ctx.session.pendingChapterNumber ?? padNumber(1);
+  const title = ctx.session.pendingChapterTitle ?? '';
+  const chapterNum = ctx.session.pendingChapterNumber ?? '1';
 
   try {
     const projectDir = getProjectDir(userId, projectId);
@@ -449,6 +457,14 @@ export async function handleChapterFile(ctx: BotContext): Promise<boolean> {
     const tmpTextFile = path.join(tmpTextDir, 'chapter.txt');
     await fs.writeFile(tmpTextFile, sourceText, 'utf-8');
 
+    // If docx, save original buffer for image extraction
+    const isDocxInput = mimeType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    if (isDocxInput) {
+      const tmpDocxFile = path.join(tmpTextDir, 'original.docx');
+      await fs.writeFile(tmpDocxFile, buffer);
+      ctx.session.pendingDocxSourcePath = tmpDocxFile;
+    }
+
     try { await ctx.api.deleteMessage(ctx.chat!.id, progressMsg.message_id); } catch { /* ignore */ }
 
     const existingChapter = config.chapters.find((c) => c.number === chapterNum);
@@ -470,10 +486,11 @@ export async function handleChapterFile(ctx: BotContext): Promise<boolean> {
       // New chapter — check credits and translate
       const user = await getUser(userId);
       if (!user || user.credits <= 0) {
-        await fs.rm(tmpTextFile, { force: true });
+        await fs.rm(tmpTextDir, { recursive: true, force: true });
         ctx.session.step = null;
         ctx.session.pendingChapterTitle = null;
         ctx.session.pendingChapterNumber = null;
+        ctx.session.pendingDocxSourcePath = null;
         await ctx.reply(MSG.noCredits);
         return true;
       }
@@ -481,8 +498,11 @@ export async function handleChapterFile(ctx: BotContext): Promise<boolean> {
       ctx.session.step = null;
       ctx.session.pendingChapterTitle = null;
       ctx.session.pendingChapterNumber = null;
+      ctx.session.pendingDocxSourcePath = null;
 
-      await translateAndSaveChapter(ctx, projectId, projectDir, config, chapterNum, title, sourceText, user.credits);
+      await fs.rm(tmpTextDir, { recursive: true, force: true }).catch(() => {});
+
+      await translateAndSaveChapter(ctx, projectId, projectDir, config, chapterNum, title, sourceText, user.credits, isDocxInput ? buffer : undefined);
     }
   } catch (err) {
     console.error('[chapter_file]', err);
@@ -504,6 +524,7 @@ async function translateAndSaveChapter(
   title: string,
   sourceText: string,
   userCredits: number,
+  originalDocxBuffer?: Buffer,
 ): Promise<void> {
   const userId = String(ctx.from?.id ?? '');
 
@@ -512,8 +533,13 @@ async function translateAndSaveChapter(
 
   const translated = await translateChapter(sourceText, config, projectDir);
   const chapterPath = getChapterPath(projectDir, chapterNum);
-  await fs.writeFile(chapterPath, translated, 'utf-8');
-  await fs.writeFile(getOriginPath(projectDir, chapterNum), sourceText, 'utf-8');
+  const docxBuffer = originalDocxBuffer
+    ? await applyTranslationToDocx(originalDocxBuffer, translated)
+    : await createDocxFromText(translated);
+  await fs.writeFile(chapterPath, docxBuffer);
+  if (originalDocxBuffer) {
+    await fs.writeFile(getOriginPath(projectDir, chapterNum), originalDocxBuffer);
+  }
 
   const existingChapter = config.chapters.find((c) => c.number === chapterNum);
   if (existingChapter) {
@@ -540,7 +566,6 @@ async function translateAndSaveChapter(
   });
 
   updateContext(projectDir, sourceText, translated, config).catch((err) => console.error('[context_update]', err));
-  buildEpub(projectDir, config).catch((err) => console.error('[epub_rebuild]', err));
 }
 
 export async function handleChapterConfirmTranslate(ctx: BotContext, projectId: string): Promise<void> {
@@ -549,17 +574,20 @@ export async function handleChapterConfirmTranslate(ctx: BotContext, projectId: 
   const projectDir = getProjectDir(userId, projectId);
 
   const tmpTextFile = ctx.session.pendingIllustrationTarget;
-  const title = ctx.session.pendingChapterTitle ?? 'Без назви';
-  const chapterNum = ctx.session.pendingChapterNumber ?? '001';
+  const docxSourcePath = ctx.session.pendingDocxSourcePath;
+  const title = ctx.session.pendingChapterTitle ?? '';
+  const chapterNum = ctx.session.pendingChapterNumber ?? '1';
 
   ctx.session.step = null;
   ctx.session.pendingChapterTitle = null;
   ctx.session.pendingChapterNumber = null;
   ctx.session.pendingIllustrationTarget = null;
+  ctx.session.pendingDocxSourcePath = null;
 
   const user = await getUser(userId);
   if (!user || user.credits <= 0) {
     if (tmpTextFile) await fs.rm(tmpTextFile, { force: true }).catch(() => {});
+    if (docxSourcePath) await fs.rm(docxSourcePath, { force: true }).catch(() => {});
     await ctx.editMessageText(MSG.noCredits);
     return;
   }
@@ -570,10 +598,18 @@ export async function handleChapterConfirmTranslate(ctx: BotContext, projectId: 
     await fs.rm(tmpTextFile, { force: true }).catch(() => {});
   }
 
+  let confirmDocxBuffer: Buffer | undefined;
+  if (docxSourcePath) {
+    try {
+      confirmDocxBuffer = await fs.readFile(docxSourcePath);
+    } catch { /* ignore */ }
+    await fs.rm(docxSourcePath, { force: true }).catch(() => {});
+  }
+
   await ctx.editMessageText(MSG.chapterTranslating(chapterNum, title));
   const config = await readConfig(projectDir);
 
-  await translateAndSaveChapter(ctx, projectId, projectDir, config, chapterNum, title, sourceText, user.credits);
+  await translateAndSaveChapter(ctx, projectId, projectDir, config, chapterNum, title, sourceText, user.credits, confirmDocxBuffer);
 }
 
 export async function handleChapterConfirmReplace(ctx: BotContext, projectId: string): Promise<void> {
@@ -582,13 +618,16 @@ export async function handleChapterConfirmReplace(ctx: BotContext, projectId: st
   const projectDir = getProjectDir(userId, projectId);
 
   const tmpTextFile = ctx.session.pendingIllustrationTarget;
-  const title = ctx.session.pendingChapterTitle ?? 'Без назви';
-  const chapterNum = ctx.session.pendingChapterNumber ?? '001';
+  const title = ctx.session.pendingChapterTitle ?? '';
+  const chapterNum = ctx.session.pendingChapterNumber ?? '1';
 
   ctx.session.step = null;
   ctx.session.pendingChapterTitle = null;
   ctx.session.pendingChapterNumber = null;
   ctx.session.pendingIllustrationTarget = null;
+
+  const replaceDocxSourcePath = ctx.session.pendingDocxSourcePath;
+  ctx.session.pendingDocxSourcePath = null;
 
   let sourceText = '';
   if (tmpTextFile) {
@@ -596,10 +635,22 @@ export async function handleChapterConfirmReplace(ctx: BotContext, projectId: st
     await fs.rm(tmpTextFile, { force: true }).catch(() => {});
   }
 
+  let replaceDocxBuffer: Buffer | undefined;
+  if (replaceDocxSourcePath) {
+    try {
+      replaceDocxBuffer = await fs.readFile(replaceDocxSourcePath);
+    } catch { /* ignore */ }
+    await fs.rm(replaceDocxSourcePath, { force: true }).catch(() => {});
+  }
+
   try {
     const config = await readConfig(projectDir);
     const chapterPath = getChapterPath(projectDir, chapterNum);
-    await fs.writeFile(chapterPath, sourceText, 'utf-8');
+    const replaceDocx = replaceDocxBuffer ?? await createDocxFromText(sourceText);
+    await fs.writeFile(chapterPath, replaceDocx);
+    if (replaceDocxBuffer) {
+      await fs.writeFile(getOriginPath(projectDir, chapterNum), replaceDocxBuffer);
+    }
 
     const existing = config.chapters.find((c) => c.number === chapterNum);
     if (existing) {
@@ -615,10 +666,68 @@ export async function handleChapterConfirmReplace(ctx: BotContext, projectId: st
     await ctx.editMessageText(MSG.chapterReplaced(chapterNum), {
       reply_markup: await chapterMenuKeyboard(projectId, savedChapter, projectDir),
     });
-
-    buildEpub(projectDir, config).catch((err) => console.error('[epub_rebuild]', err));
   } catch (err) {
     console.error('[chapter_confirm_replace]', err);
     await ctx.editMessageText(MSG.unknownError);
   }
+}
+
+// ─── Change 4: Upload edited docx back ───────────────────────────────────────
+
+export async function handleChapterUploadEdited(
+  ctx: BotContext,
+  projectId: string,
+  num: string,
+): Promise<void> {
+  await ctx.answerCallbackQuery();
+  ctx.session.step = 'chapter_wait_edited_file';
+  ctx.session.currentProjectId = projectId;
+  ctx.session.currentChapterNumber = num;
+
+  const kb = new InlineKeyboard().text(BTN.cancel, `chapter:${projectId}:${num}`);
+  await ctx.editMessageText(MSG.chapterWaitEditedFile, { reply_markup: kb });
+}
+
+export async function handleChapterUploadEditedFile(ctx: BotContext): Promise<boolean> {
+  if (ctx.session.step !== 'chapter_wait_edited_file') return false;
+
+  const userId = getUserId(ctx);
+  const projectId = ctx.session.currentProjectId;
+  const num = ctx.session.currentChapterNumber;
+  if (!projectId || !num) return false;
+
+  const doc = ctx.message?.document;
+  if (!doc) return false;
+
+  const filename = doc.file_name ?? '';
+  if (!filename.toLowerCase().endsWith('.docx')) {
+    await ctx.reply(MSG.onlyDocxAllowed);
+    return true;
+  }
+
+  ctx.session.step = null;
+  ctx.session.currentChapterNumber = null;
+
+  try {
+    const projectDir = getProjectDir(userId, projectId);
+    const config = await readConfig(projectDir);
+    const chapter = config.chapters.find((c) => c.number === num);
+    if (!chapter) return true;
+
+    const file = await ctx.api.getFile(doc.file_id);
+    const fileUrl = `https://api.telegram.org/file/bot${process.env.BOT_TOKEN}/${file.file_path}`;
+    const response = await fetch(fileUrl);
+    const buffer = Buffer.from(await response.arrayBuffer());
+
+    await fs.writeFile(getChapterPath(projectDir, num), buffer);
+
+    await ctx.reply(MSG.chapterEditedUploaded(num), {
+      reply_markup: await chapterMenuKeyboard(projectId, chapter, projectDir),
+    });
+  } catch (err) {
+    console.error('[chapter_upload_edited]', err);
+    await ctx.reply(MSG.unknownError);
+  }
+
+  return true;
 }

@@ -19,6 +19,8 @@ export async function chapterMenuKeyboard(
       kb.text(BTN.regenerate, `chapter_regen:${projectId}:${num}`);
     }
     kb.row()
+      .text(BTN.uploadEdited, `chapter_upload_edited:${projectId}:${num}`)
+      .row()
       .text(BTN.rename, `chapter_rename:${projectId}:${num}`)
       .row();
   } else {

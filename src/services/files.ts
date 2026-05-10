@@ -3,6 +3,35 @@ import mammoth from 'mammoth';
 // @ts-expect-error pdf-parse has no types
 import pdfParse from 'pdf-parse';
 
+export interface DocxImage {
+  buffer: Buffer;
+  contentType: string;
+}
+
+export async function extractDocxImages(buffer: Buffer): Promise<DocxImage[]> {
+  const images: DocxImage[] = [];
+  const promises: Promise<void>[] = [];
+
+  await mammoth.convertToHtml(
+    { buffer },
+    {
+      convertImage: mammoth.images.imgElement((image) => {
+        const p = image.read('base64').then((base64) => {
+          images.push({
+            buffer: Buffer.from(base64 as string, 'base64'),
+            contentType: image.contentType,
+          });
+        });
+        promises.push(p as Promise<void>);
+        return Promise.resolve({ src: '' });
+      }),
+    },
+  );
+
+  await Promise.all(promises);
+  return images;
+}
+
 export async function extractText(filePath: string, mimeType: string): Promise<string> {
   if (mimeType === 'text/plain' || filePath.endsWith('.txt')) {
     return await fs.readFile(filePath, 'utf-8');
@@ -38,5 +67,5 @@ export function getMimeType(filename: string): string {
 
 export function isSupportedFormat(filename: string): boolean {
   const ext = filename.toLowerCase().split('.').pop();
-  return ['txt', 'docx', 'pdf'].includes(ext ?? '');
+  return ext === 'docx';
 }

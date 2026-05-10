@@ -79,11 +79,11 @@ export async function ensureProjectDirs(projectDir: string): Promise<void> {
 }
 
 export function getChapterPath(projectDir: string, chapterNumber: string): string {
-  return path.join(projectDir, 'chapters', `${chapterNumber}.txt`);
+  return path.join(projectDir, 'chapters', `ch_${chapterNumber}.docx`);
 }
 
 export function getOriginPath(projectDir: string, chapterNumber: string): string {
-  return path.join(projectDir, 'origin', `${chapterNumber}.txt`);
+  return path.join(projectDir, 'origin', `ch_${chapterNumber}.docx`);
 }
 
 export async function hasOrigin(projectDir: string, chapterNumber: string): Promise<boolean> {

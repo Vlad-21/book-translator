@@ -8,14 +8,15 @@ export const BTN = {
   price: '💰 Прайс',
 
   // Project menu
-  chapters: '📖 Глави',
+  chapters: '📖 Розділи',
   illustrations: '🖼 Ілюстрації',
   exportEpub: '⬇️ Скачати EPUB',
   settings: '⚙️ Налаштування',
   deleteProject: '🗑 Видалити проєкт',
 
   // Chapter menu
-  downloadTxt: '⬇️ Скачати TXT',
+  downloadTxt: '⬇️ Скачати DOCX',
+  uploadEdited: '⬆️ Завантажити відредагований',
   regenerate: '🔄 Перегенерувати',
   addImage: '🖼 Додати картинку',
   rename: '✏️ Перейменувати',
@@ -30,7 +31,7 @@ export const BTN = {
 
   // Export menu
   exportEpubFull: '📦 Весь проєкт',
-  exportTxt: '📄 TXT архів',
+  exportDocx: '📦 DOCX архів',
 
   topUp: '💰 Поповнити баланс',
 

@@ -37,6 +37,8 @@ import {
   handleChapterFile,
   handleChapterConfirmTranslate,
   handleChapterConfirmReplace,
+  handleChapterUploadEdited,
+  handleChapterUploadEditedFile,
 } from './handlers/chapter.js';
 
 // Illustration handlers
@@ -52,7 +54,7 @@ import {
 import {
   handleExportMenu,
   handleExportEpub,
-  handleExportTxt,
+  handleExportDocx,
 } from './handlers/export.js';
 
 // Support handlers
@@ -254,6 +256,12 @@ bot.callbackQuery(/^chapter_confirm_replace:(.+)$/, async (ctx) => {
   await handleChapterConfirmReplace(ctx, projectId);
 });
 
+bot.callbackQuery(/^chapter_upload_edited:([^:]+):([^:]+)$/, async (ctx) => {
+  const projectId = ctx.match[1]!;
+  const num = ctx.match[2]!;
+  await handleChapterUploadEdited(ctx, projectId, num);
+});
+
 // Illustration callbacks
 bot.callbackQuery(/^illustrations:(.+)$/, async (ctx) => {
   const projectId = ctx.match[1]!;
@@ -288,9 +296,9 @@ bot.callbackQuery(/^export_epub:(.+)$/, async (ctx) => {
   await handleExportEpub(ctx, projectId);
 });
 
-bot.callbackQuery(/^export_txt:(.+)$/, async (ctx) => {
+bot.callbackQuery(/^export_docx:(.+)$/, async (ctx) => {
   const projectId = ctx.match[1]!;
-  await handleExportTxt(ctx, projectId);
+  await handleExportDocx(ctx, projectId);
 });
 
 // ─── Message handlers (ALL in bot.ts) ────────────────────────────────────────
@@ -446,6 +454,9 @@ bot.on('message:document', async (ctx) => {
     await handleSupportMessage(ctx);
     return;
   }
+
+  // Handle edited docx upload
+  if (await handleChapterUploadEditedFile(ctx)) return;
 
   // Handle chapter file upload
   if (await handleChapterFile(ctx)) return;

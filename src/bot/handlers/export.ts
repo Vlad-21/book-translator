@@ -1,5 +1,5 @@
 import { InlineKeyboard, InputFile } from 'grammy';
-import JSZip from 'jszip'; // used for TXT export
+import JSZip from 'jszip';
 import fs from 'fs/promises';
 import path from 'path';
 import type { BotContext } from '../middlewares/session.js';
@@ -31,7 +31,7 @@ export async function handleExportMenu(ctx: BotContext, projectId: string): Prom
     const kb = new InlineKeyboard()
       .text(BTN.exportEpubFull, `export_epub:${projectId}`)
       .row()
-      .text(BTN.exportTxt, `export_txt:${projectId}`)
+      .text(BTN.exportDocx, `export_docx:${projectId}`)
       .row()
       .text(BTN.backToProject, `project:${projectId}`);
 
@@ -46,21 +46,13 @@ export async function handleExportEpub(ctx: BotContext, projectId: string): Prom
   const userId = getUserId(ctx);
   const projectDir = getProjectDir(userId, projectId);
 
+  const progressMsg = await ctx.reply(MSG.exportEpubBuilding);
+
   try {
     const config = await readConfig(projectDir);
+    const epubPath = await buildEpub(projectDir, config);
 
-    // Find pre-built epub or build on demand
-    const files = await fs.readdir(projectDir);
-    const epubFile = files.find((f) => f.endsWith('.epub'));
-
-    let epubPath: string;
-    if (epubFile) {
-      epubPath = path.join(projectDir, epubFile);
-    } else {
-      const progressMsg = await ctx.reply(MSG.exportEpubBuilding);
-      epubPath = await buildEpub(projectDir, config);
-      try { await ctx.api.deleteMessage(ctx.chat!.id, progressMsg.message_id); } catch { /* ignore */ }
-    }
+    try { await ctx.api.deleteMessage(ctx.chat!.id, progressMsg.message_id); } catch { /* ignore */ }
 
     const buffer = await fs.readFile(epubPath);
     const filename = path.basename(epubPath);
@@ -71,16 +63,17 @@ export async function handleExportEpub(ctx: BotContext, projectId: string): Prom
     );
   } catch (err) {
     console.error('[export_epub]', err);
+    try { await ctx.api.deleteMessage(ctx.chat!.id, progressMsg.message_id); } catch { /* ignore */ }
     await ctx.reply(MSG.exportEpubError);
   }
 }
 
-export async function handleExportTxt(ctx: BotContext, projectId: string): Promise<void> {
+export async function handleExportDocx(ctx: BotContext, projectId: string): Promise<void> {
   await ctx.answerCallbackQuery();
   const userId = getUserId(ctx);
   const projectDir = getProjectDir(userId, projectId);
 
-  const progressMsg = await ctx.reply(MSG.exportTxtBuilding);
+  const progressMsg = await ctx.reply(MSG.exportDocxBuilding);
 
   try {
     const config = await readConfig(projectDir);
@@ -96,36 +89,26 @@ export async function handleExportTxt(ctx: BotContext, projectId: string): Promi
     for (const ch of translatedChapters) {
       const chapterPath = getChapterPath(projectDir, ch.number);
       try {
-        const content = await fs.readFile(chapterPath, 'utf-8');
-        const safeTitle = ch.title.replace(/[^a-zA-Z0-9а-яА-ЯіІїЇєЄ\s]/g, '').trim();
-        const filename = `${ch.number}_${safeTitle}.txt`;
-        zip.file(filename, content);
+        const buffer = await fs.readFile(chapterPath);
+        const safeTitle = ch.title ? ch.title.replace(/[^a-zA-Z0-9а-яА-ЯіІїЇєЄ\s]/g, '').trim() : '';
+        zip.file(safeTitle ? `ch_${ch.number}_${safeTitle}.docx` : `ch_${ch.number}.docx`, buffer);
       } catch {
-        // Skip missing files
+        // skip missing
       }
     }
 
     const zipBuffer = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
     const safeTitle = config.title.replace(/[^a-zA-Z0-9а-яА-ЯіІїЇєЄ\s]/g, '').trim();
-    const filename = `${safeTitle}_chapters.zip`;
 
-    try {
-      await ctx.api.deleteMessage(ctx.chat!.id, progressMsg.message_id);
-    } catch {
-      // ignore
-    }
+    try { await ctx.api.deleteMessage(ctx.chat!.id, progressMsg.message_id); } catch { /* ignore */ }
 
     await ctx.replyWithDocument(
-      new InputFile(zipBuffer, filename),
-      { caption: MSG.exportTxtReady },
+      new InputFile(zipBuffer, `${safeTitle}_chapters.zip`),
+      { caption: MSG.exportDocxReady },
     );
   } catch (err) {
-    console.error('[export_txt]', err);
-    try {
-      await ctx.api.deleteMessage(ctx.chat!.id, progressMsg.message_id);
-    } catch {
-      // ignore
-    }
+    console.error('[export_docx]', err);
+    try { await ctx.api.deleteMessage(ctx.chat!.id, progressMsg.message_id); } catch { /* ignore */ }
     await ctx.reply(MSG.exportEpubError);
   }
 }
