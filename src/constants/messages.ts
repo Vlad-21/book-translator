@@ -14,18 +14,24 @@ export const MSG = {
   projectDeleted: '🗑 Проєкт видалено.',
   projectDeleteConfirm: (title: string) => `⚠️ Ви впевнені, що хочете видалити проєкт «${title}»?\n\nЦе незворотна дія — всі розділи та ілюстрації будуть втрачені.`,
   projectMenu: (title: string) => `📖 Проєкт: «${title}»\n\nОберіть дію:`,
-  projectSettings: (title: string) => `⚙️ Налаштування проєкту «${title}»`,
+  projectSettings: (title: string) => `⚙️ Налаштування проєкту «${title}»\n\nОберіть поле для редагування:`,
 
   // Project creation flow
   enterTitle: '📝 Введіть назву книги/ранобе:',
   enterAuthor: '✍️ Введіть ім\'я автора (або пропустіть):\n\nНадішліть `-` щоб пропустити.',
-  enterAuthorUpdate: '✍️ Введіть нове ім\'я автора або `-` щоб залишити без змін:',
   enterGenre: '🎭 Введіть жанр (напр.: ранобе, фентезі, романтика):',
   enterDescription: '📋 Введіть короткий опис сюжету (1-3 речення):\n\n_Це допоможе AI краще зрозуміти контекст._',
   enterGlossary: '📖 Введіть глосарій власних назв (або пропустіть):\n\nФормат: `Оригінал → Переклад`\nПриклад: `Aldric → Алдрік, Thornwall → Торнвол, Elara → Елара`\n\nНадішліть `-` щоб пропустити.',
   enterInstructions: '✏️ Введіть додаткові інструкції для перекладача (або пропустіть):\n\nНапр.: назви розділів, особливі терміни, стиль мовлення.\n\nНадішліть `-` щоб пропустити.',
-  enterGlossaryUpdate: '📖 Введіть новий глосарій або `-` щоб залишити без змін:',
-  enterInstructionsUpdate: '✏️ Введіть нові інструкції або `-` щоб залишити без змін:',
+
+  // Project settings — individual field edit prompts
+  editTitlePrompt: '📝 Введіть нову назву книги:',
+  editAuthorPrompt: '✍️ Введіть нове ім\'я автора або `-` щоб очистити:',
+  editGenrePrompt: '🎭 Введіть новий жанр:',
+  editDescriptionPrompt: '📋 Введіть новий опис сюжету (1-3 речення):',
+  editGlossaryPrompt: '📖 Введіть новий глосарій або `-` щоб очистити:\n\nФормат: `Оригінал → Переклад`\nПриклад: `Aldric → Алдрік, Thornwall → Торнвол`',
+  editInstructionsPrompt: '⚙️ Введіть нові інструкції або `-` щоб очистити:',
+  projectSettingsSaved: '✅ Збережено.',
 
   // How it works
   howItWorks: `❓ *Як це працює*
@@ -144,6 +150,11 @@ export const MSG = {
   invoiceError: '❌ Помилка при створенні рахунку. Спробуйте пізніше.',
   productInfo: (name: string, credits: number, regens: number, price: number) =>
     `📦 *${name}*\n\n📖 Кредити (розділи): *${credits}*\n🔄 Перегенерації: *${regens}*\n💵 Ціна: *${price} грн*\n\n⚠️ _Кошти поверненню не підлягають._`,
+  addonCreditsPrompt: '📖 Введіть кількість кредитів для купівлі (наприклад: 10):',
+  addonRegensPrompt: '🔄 Введіть кількість перегенерацій для купівлі (наприклад: 5):',
+  addonQuantityInvalid: '❌ Введіть ціле число більше 0.',
+  addonInfo: (type: 'credits' | 'regens', qty: number, pricePerUnit: number, totalPrice: number) =>
+    `${type === 'credits' ? '📖 Кредити' : '🔄 Перегенерації'}: *${qty}*\n💵 Ціна: *${totalPrice} грн* (${pricePerUnit} грн/шт)\n\n⚠️ _Кошти поверненню не підлягають._`,
   adminNoAccess: '⛔ Немає доступу.',
   adminNotInTopic: '⚠️ Ця команда доступна лише в топіку підтримки.',
 

@@ -55,25 +55,57 @@ export async function handlePaymentWebhook(req: IncomingMessage, res: ServerResp
         return;
       }
 
-      // Parse reference: user_{userId}_plan_{productId}_{timestamp}
+      // Parse reference:
+      //   plan:  user_{userId}_plan_{productId}_{timestamp}
+      //   addon: user_{userId}_addon_{type}_{qty}_{timestamp}
       const parts = reference.split('_');
       const userId = parts[1];
-      const productId = parts[3];
+      const refType = parts[2]; // 'plan' or 'addon'
 
-      const product = PRODUCTS.find((p) => p.id === productId);
-      if (!product || !userId) {
-        logger.error(`[payment] unknown product or userId — reference: ${reference}`);
+      if (!userId || (refType !== 'plan' && refType !== 'addon')) {
+        logger.error(`[payment] unrecognized reference format: ${reference}`);
         res.writeHead(200).end('OK');
         return;
       }
 
-      const updated = await addCreditsPackage(userId, product.credits, product.regens);
+      let updated;
+      let notificationName: string;
+      let addedCredits: number;
+      let addedRegens: number;
+
+      if (refType === 'plan') {
+        const productId = parts[3];
+        const product = PRODUCTS.find((p) => p.id === productId);
+        if (!product) {
+          logger.error(`[payment] unknown product — reference: ${reference}`);
+          res.writeHead(200).end('OK');
+          return;
+        }
+        updated = await addCreditsPackage(userId, product.credits, product.regens);
+        notificationName = product.name;
+        addedCredits = product.credits;
+        addedRegens = product.regens;
+        logger.info(`[payment] plan granted — user: ${userId}, product: ${productId}, balance: ${updated.credits}/${updated.regens}`);
+      } else {
+        const addonType = parts[3]; // 'credits' or 'regens'
+        const qty = parseInt(parts[4], 10);
+        if ((addonType !== 'credits' && addonType !== 'regens') || isNaN(qty) || qty <= 0) {
+          logger.error(`[payment] invalid addon reference: ${reference}`);
+          res.writeHead(200).end('OK');
+          return;
+        }
+        addedCredits = addonType === 'credits' ? qty : 0;
+        addedRegens = addonType === 'regens' ? qty : 0;
+        updated = await addCreditsPackage(userId, addedCredits, addedRegens);
+        notificationName = addonType === 'credits' ? `Кредити x${qty}` : `Перегенерації x${qty}`;
+        logger.info(`[payment] addon granted — user: ${userId}, type: ${addonType}, qty: ${qty}, balance: ${updated.credits}/${updated.regens}`);
+      }
+
       markPaymentProcessed(invoiceId);
-      logger.info(`[payment] credits granted — user: ${userId}, product: ${productId}, balance: ${updated.credits}/${updated.regens}`);
 
       await bot.api.sendMessage(
         userId,
-        MSG.creditsReceived(product.name, product.credits, product.regens, updated.credits, updated.regens),
+        MSG.creditsReceived(notificationName, addedCredits, addedRegens, updated.credits, updated.regens),
         { parse_mode: 'Markdown' },
       );
 

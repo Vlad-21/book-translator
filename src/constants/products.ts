@@ -6,6 +6,18 @@ export interface Product {
   price: number; // UAH
 }
 
+export interface Addon {
+  id: string;
+  name: string;
+  type: 'credits' | 'regens';
+  pricePerUnit: number; // UAH
+}
+
+export const ADDONS: Addon[] = [
+  { id: 'credits_addon', name: 'Кредити', type: 'credits', pricePerUnit: 20 },
+  { id: 'regens_addon', name: 'Перегенерації', type: 'regens', pricePerUnit: 15 },
+];
+
 export const PRODUCTS: Product[] = [
   {
     id: 'starter',

@@ -16,6 +16,7 @@ import {
   handleNewProject,
   handleProjectMenu,
   handleProjectSettings,
+  handleProjectEditField,
   handleProjectDeleteConfirm,
   handleProjectDeleteExecute,
   handleProjectTextStep,
@@ -91,6 +92,9 @@ import {
 import {
   handlePriceMenu,
   handleProductSelect,
+  handleAddonSelect,
+  handleAddonTextStep,
+  buildPriceMenuKeyboard,
 } from './handlers/price.js';
 
 // ─── Bot initialization ───────────────────────────────────────────────────────
@@ -165,6 +169,9 @@ bot.callbackQuery('price_menu', handlePriceMenu);
 bot.callbackQuery(/^product:(.+)$/, async (ctx) => {
   await handleProductSelect(ctx, ctx.match[1]!);
 });
+bot.callbackQuery(/^addon:(credits|regens)$/, async (ctx) => {
+  await handleAddonSelect(ctx, ctx.match[1]! as 'credits' | 'regens');
+});
 
 // Project callbacks
 bot.callbackQuery(/^project:(.+)$/, async (ctx) => {
@@ -175,6 +182,12 @@ bot.callbackQuery(/^project:(.+)$/, async (ctx) => {
 bot.callbackQuery(/^project_settings:(.+)$/, async (ctx) => {
   const projectId = ctx.match[1]!;
   await handleProjectSettings(ctx, projectId);
+});
+
+bot.callbackQuery(/^project_edit_(title|author|genre|description|glossary|instructions):(.+)$/, async (ctx) => {
+  const field = ctx.match[1]!;
+  const projectId = ctx.match[2]!;
+  await handleProjectEditField(ctx, field, projectId);
 });
 
 bot.callbackQuery(/^project_delete_confirm:(.+)$/, async (ctx) => {
@@ -360,19 +373,8 @@ bot.on('message:text', async (ctx) => {
     return;
   }
   if (text === BTN.topUp) {
-    const [{ InlineKeyboard: IK }, { PRODUCTS }] = await Promise.all([
-      import('grammy'),
-      import('../constants/products.js'),
-    ]);
-    const kb = new IK();
-    for (const product of PRODUCTS) {
-      kb.text(
-        `${product.name} — ${product.credits} кред. / ${product.regens} реген. / ${product.price} грн`,
-        `product:${product.id}`,
-      ).row();
-    }
-    kb.text(BTN.back, 'main_menu');
-    await ctx.reply(MSG.priceMenu, { reply_markup: kb, parse_mode: 'Markdown' });
+    ctx.session.step = null;
+    await ctx.reply(MSG.priceMenu, { reply_markup: buildPriceMenuKeyboard(), parse_mode: 'Markdown' });
     return;
   }
 
@@ -428,6 +430,12 @@ bot.on('message:text', async (ctx) => {
   // Handle support active messages
   if (step === 'support_active') {
     await handleSupportMessage(ctx);
+    return;
+  }
+
+  // Handle addon quantity input
+  if (step === 'price_wait_credits_qty' || step === 'price_wait_regens_qty') {
+    await handleAddonTextStep(ctx);
     return;
   }
 

@@ -6,7 +6,7 @@ import type { BotContext } from '../middlewares/session.js';
 import { MSG } from '../../constants/messages.js';
 import { BTN } from '../../constants/keyboards.js';
 
-import { projectMenuKeyboard } from '../keyboards/project.js';
+import { projectMenuKeyboard, projectSettingsKeyboard } from '../keyboards/project.js';
 import {
   getProjectDir,
   readConfig,
@@ -98,14 +98,54 @@ export async function handleProjectSettings(ctx: BotContext, projectId: string):
 
   try {
     const config = await readConfig(projectDir);
-    ctx.session.step = 'project_settings_author';
     ctx.session.currentProjectId = projectId;
+    ctx.session.step = null;
 
-    const kb = new InlineKeyboard().text(BTN.cancel, `project:${projectId}`);
-    await ctx.editMessageText(
-      `${MSG.projectSettings(config.title)}\n\n${MSG.enterAuthorUpdate}`,
-      { reply_markup: kb, parse_mode: 'Markdown' },
-    );
+    await ctx.editMessageText(MSG.projectSettings(config.title), {
+      reply_markup: projectSettingsKeyboard(projectId),
+    });
+  } catch {
+    await ctx.editMessageText(MSG.unknownError);
+  }
+}
+
+export async function handleProjectEditField(ctx: BotContext, field: string, projectId: string): Promise<void> {
+  await ctx.answerCallbackQuery();
+  ctx.session.currentProjectId = projectId;
+  ctx.session.step = `project_edit_${field}`;
+
+  const userId = getUserId(ctx);
+  const projectDir = getProjectDir(userId, projectId);
+
+  const promptMap: Record<string, string> = {
+    title: MSG.editTitlePrompt,
+    author: MSG.editAuthorPrompt,
+    genre: MSG.editGenrePrompt,
+    description: MSG.editDescriptionPrompt,
+    glossary: MSG.editGlossaryPrompt,
+    instructions: MSG.editInstructionsPrompt,
+  };
+
+  try {
+    const config = await readConfig(projectDir);
+
+    const currentValueMap: Record<string, string | undefined> = {
+      title: config.title,
+      author: config.author,
+      genre: config.genre,
+      description: config.description,
+      glossary: config.glossary,
+      instructions: config.instructions,
+    };
+
+    const current = currentValueMap[field];
+    const prompt = promptMap[field] ?? MSG.unknownError;
+    const text = current
+      ? `${prompt}\n\n*Поточне значення:*\n${current}`
+      : prompt;
+
+    const kb = new InlineKeyboard().text(BTN.cancel, `project_settings:${projectId}`);
+    await ctx.editMessageText(text, { reply_markup: kb, parse_mode: 'Markdown' });
   } catch {
     await ctx.editMessageText(MSG.unknownError);
   }
@@ -254,59 +294,44 @@ export async function handleProjectTextStep(ctx: BotContext): Promise<boolean> {
     return true;
   }
 
-  if (step === 'project_settings_author') {
+  if (step?.startsWith('project_edit_')) {
     const projectId = ctx.session.currentProjectId;
     if (!projectId) return false;
 
+    const field = step.replace('project_edit_', '');
     const projectDir = getProjectDir(userId, projectId);
     try {
       const config = await readConfig(projectDir);
-      if (text !== '-') config.author = text || undefined;
-      ctx.session.step = 'project_settings_glossary';
 
-      const kb = new InlineKeyboard().text(BTN.cancel, `project:${projectId}`);
-      await ctx.reply(MSG.enterGlossaryUpdate, { reply_markup: kb });
-      await saveConfig(projectDir, config);
-    } catch {
-      await ctx.reply(MSG.unknownError);
-    }
-    return true;
-  }
+      switch (field) {
+        case 'title':
+          config.title = text;
+          break;
+        case 'author':
+          config.author = text === '-' ? undefined : text || undefined;
+          break;
+        case 'genre':
+          config.genre = text;
+          break;
+        case 'description':
+          config.description = text;
+          break;
+        case 'glossary':
+          config.glossary = text === '-' ? '' : text;
+          break;
+        case 'instructions':
+          config.instructions = text === '-' ? '' : text;
+          break;
+        default:
+          return false;
+      }
 
-  if (step === 'project_settings_glossary') {
-    const projectId = ctx.session.currentProjectId;
-    if (!projectId) return false;
-
-    const projectDir = getProjectDir(userId, projectId);
-    try {
-      const config = await readConfig(projectDir);
-      if (text !== '-') config.glossary = text;
-      ctx.session.step = 'project_settings_instructions';
-
-      const kb = new InlineKeyboard().text(BTN.cancel, `project:${projectId}`);
-      await ctx.reply(MSG.enterInstructionsUpdate, { reply_markup: kb });
-      await saveConfig(projectDir, config);
-    } catch {
-      await ctx.reply(MSG.unknownError);
-    }
-    return true;
-  }
-
-  if (step === 'project_settings_instructions') {
-    const projectId = ctx.session.currentProjectId;
-    if (!projectId) return false;
-
-    const projectDir = getProjectDir(userId, projectId);
-    try {
-      const config = await readConfig(projectDir);
-      if (text !== '-') config.instructions = text;
-      // Regenerate system prompt
       config.systemPrompt = await buildFullSystemPrompt(config);
       await saveConfig(projectDir, config);
       ctx.session.step = null;
 
-      await ctx.reply(MSG.projectCreated, {
-        reply_markup: projectMenuKeyboard(projectId),
+      await ctx.reply(MSG.projectSettingsSaved, {
+        reply_markup: projectSettingsKeyboard(projectId),
       });
     } catch {
       await ctx.reply(MSG.unknownError);

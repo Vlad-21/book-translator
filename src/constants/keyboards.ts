@@ -14,6 +14,14 @@ export const BTN = {
   settings: '⚙️ Налаштування',
   deleteProject: '🗑 Видалити проєкт',
 
+  // Project settings — individual field edit buttons
+  editTitle: '📝 Назва',
+  editAuthor: '✍️ Автор',
+  editGenre: '🎭 Жанр',
+  editDescription: '📋 Опис',
+  editGlossary: '📖 Глосарій',
+  editInstructions: '⚙️ Інструкції',
+
   // Chapter menu
   downloadTxt: '⬇️ Скачати DOCX',
   uploadEdited: '⬆️ Завантажити відредагований',
@@ -34,6 +42,8 @@ export const BTN = {
   exportDocx: '📦 DOCX архів',
 
   topUp: '💰 Поповнити баланс',
+  addonCredits: '📖 Купити кредити',
+  addonRegens: '🔄 Купити перегенерації',
 
   // Admin menu
   adminUsersCount: '👥 Кількість юзерів',
