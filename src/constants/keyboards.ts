@@ -52,6 +52,9 @@ export const BTN = {
   adminFindUser: '🔍 Знайти юзера',
   adminBroadcast: '📢 Написати всім',
   adminLogs: '📋 Логи',
+  adminPurchases: '💳 Покупки',
+  adminEnablePurchases: '✅ Увімкнути покупки',
+  adminDisablePurchases: '🚫 Вимкнути покупки',
 
   // Common
   skip: '⏭ Пропустити',

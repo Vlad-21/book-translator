@@ -4,6 +4,7 @@ import { MSG } from '../../constants/messages.js';
 import { BTN } from '../../constants/keyboards.js';
 import { PRODUCTS, ADDONS } from '../../constants/products.js';
 import { createInvoice } from '../../services/monobank.js';
+import { arePurchasesEnabled } from '../../utils/settings.js';
 
 export function buildPriceMenuKeyboard(): InlineKeyboard {
   const kb = new InlineKeyboard();
@@ -27,10 +28,20 @@ export async function handlePriceMenu(ctx: BotContext): Promise<void> {
   await ctx.answerCallbackQuery();
   ctx.session.step = null;
 
+  if (!arePurchasesEnabled()) {
+    const kb = new InlineKeyboard().text(BTN.back, 'main_menu');
+    await ctx.editMessageText(MSG.purchasesDisabled, { reply_markup: kb });
+    return;
+  }
+
   await ctx.editMessageText(MSG.priceMenu, { reply_markup: buildPriceMenuKeyboard(), parse_mode: 'Markdown' });
 }
 
 export async function handleAddonSelect(ctx: BotContext, type: 'credits' | 'regens'): Promise<void> {
+  if (!arePurchasesEnabled()) {
+    await ctx.answerCallbackQuery({ text: MSG.purchasesDisabled, show_alert: true });
+    return;
+  }
   await ctx.answerCallbackQuery();
   ctx.session.step = type === 'credits' ? 'price_wait_credits_qty' : 'price_wait_regens_qty';
 
@@ -90,6 +101,10 @@ export async function handleAddonTextStep(ctx: BotContext): Promise<boolean> {
 }
 
 export async function handleProductSelect(ctx: BotContext, productId: string): Promise<void> {
+  if (!arePurchasesEnabled()) {
+    await ctx.answerCallbackQuery({ text: MSG.purchasesDisabled, show_alert: true });
+    return;
+  }
   await ctx.answerCallbackQuery({ text: MSG.invoiceCreating });
 
   const product = PRODUCTS.find((p) => p.id === productId);

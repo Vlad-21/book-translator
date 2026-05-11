@@ -86,6 +86,8 @@ import {
   handleAdminLogs,
   handleAdminGrantMenu,
   handleAdminGrantProduct,
+  handleAdminPurchases,
+  handleAdminTogglePurchases,
 } from './handlers/admin.js';
 
 // Price handlers
@@ -96,6 +98,8 @@ import {
   handleAddonTextStep,
   buildPriceMenuKeyboard,
 } from './handlers/price.js';
+
+import { loadSettings } from '../utils/settings.js';
 
 // ─── Bot initialization ───────────────────────────────────────────────────────
 
@@ -172,6 +176,8 @@ bot.callbackQuery(/^product:(.+)$/, async (ctx) => {
 bot.callbackQuery(/^addon:(credits|regens)$/, async (ctx) => {
   await handleAddonSelect(ctx, ctx.match[1]! as 'credits' | 'regens');
 });
+bot.callbackQuery('admin_purchases_on', (ctx) => handleAdminTogglePurchases(ctx, true));
+bot.callbackQuery('admin_purchases_off', (ctx) => handleAdminTogglePurchases(ctx, false));
 
 // Project callbacks
 bot.callbackQuery(/^project:(.+)$/, async (ctx) => {
@@ -404,6 +410,10 @@ bot.on('message:text', async (ctx) => {
       await handleAdminLogs(ctx);
       return;
     }
+    if (text === BTN.adminPurchases) {
+      await handleAdminPurchases(ctx);
+      return;
+    }
     if (step === 'admin_wait_delete_id') {
       await handleAdminDeleteById(ctx);
       return;
@@ -493,6 +503,8 @@ bot.catch((err) => {
 // ─── Start polling ────────────────────────────────────────────────────────────
 
 console.log('🤖 Book Translator bot starting...');
+
+await loadSettings();
 
 bot.start({
   onStart: (info) => {

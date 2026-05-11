@@ -9,6 +9,7 @@ import { listProjects } from '../../utils/project.js';
 import { escapeMd } from '../../utils/markdown.js';
 import { BTN } from '../../constants/keyboards.js';
 import { getLastLogLines } from '../../utils/logger.js';
+import { arePurchasesEnabled, setPurchasesEnabled } from '../../utils/settings.js';
 
 const USERS_PAGE_SIZE = 5;
 
@@ -263,6 +264,23 @@ export async function handleAdminGrantProduct(ctx: BotContext, telegramId: strin
   } catch {
     await ctx.reply(MSG.adminNotFound);
   }
+}
+
+export async function handleAdminPurchases(ctx: BotContext): Promise<void> {
+  const enabled = arePurchasesEnabled();
+  const toggleLabel = enabled ? BTN.adminDisablePurchases : BTN.adminEnablePurchases;
+  const toggleData = enabled ? 'admin_purchases_off' : 'admin_purchases_on';
+  const kb = new InlineKeyboard().text(toggleLabel, toggleData);
+  await ctx.reply(MSG.adminPurchasesStatus(enabled), { parse_mode: 'Markdown', reply_markup: kb });
+}
+
+export async function handleAdminTogglePurchases(ctx: BotContext, enable: boolean): Promise<void> {
+  await ctx.answerCallbackQuery();
+  await setPurchasesEnabled(enable);
+  const toggleLabel = enable ? BTN.adminDisablePurchases : BTN.adminEnablePurchases;
+  const toggleData = enable ? 'admin_purchases_off' : 'admin_purchases_on';
+  const kb = new InlineKeyboard().text(toggleLabel, toggleData);
+  await ctx.editMessageText(MSG.adminPurchasesStatus(enable), { parse_mode: 'Markdown', reply_markup: kb });
 }
 
 export async function handleAdminLogs(ctx: BotContext): Promise<void> {

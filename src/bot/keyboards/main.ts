@@ -28,7 +28,7 @@ export function adminReplyKeyboard(): Keyboard {
     .text(BTN.adminUsersCount).row()
     .text(BTN.adminFindUser).text(BTN.adminBroadcast).row()
     .text(BTN.adminDeleteUser).text(BTN.adminBanUser).row()
-    .text(BTN.adminLogs)
+    .text(BTN.adminLogs).text(BTN.adminPurchases)
     .resized()
     .persistent();
 }

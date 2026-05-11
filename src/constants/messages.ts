@@ -145,6 +145,11 @@ export const MSG = {
     `✅ Вам нараховано «${productName}» (+${added_credits} кред., +${added_regens} реген.)!\n\n💳 Поточний баланс:\n📖 Кредити: ${credits}\n🔄 Перегенерації: ${regens}`,
 
   // Price / Payment
+  purchasesDisabled: '🚫 Купівля наразі недоступна. Спробуйте пізніше.',
+  adminPurchasesStatus: (enabled: boolean) =>
+    enabled
+      ? '✅ Покупки *увімкнені*\n\nКористувачі можуть купувати кредити.'
+      : '🚫 Покупки *вимкнені*\n\nКористувачі не можуть купувати кредити.',
   priceMenu: '💰 *Оберіть пакет:*',
   invoiceCreating: '⏳ Створюємо рахунок...',
   invoiceError: '❌ Помилка при створенні рахунку. Спробуйте пізніше.',
